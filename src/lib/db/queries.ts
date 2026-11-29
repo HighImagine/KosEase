@@ -1,7 +1,7 @@
 // Query baca kos dari Supabase. Semua query publik hanya menyentuh
 // kos dengan status_publikasi = 'tayang' (diperkuat juga oleh RLS).
 import { createClient } from "@/lib/supabase/server";
-import type { Galeri, Kamar, Kos, KosCardData, KosDetail, Notifikasi, PengajuanPenarikan, PengajuanPerpanjangan, Waitlist } from "./types";
+import type { Galeri, Kamar, Kos, KosCardData, KosDetail, Notifikasi, Pembayaran, PengajuanPenarikan, PengajuanPerpanjangan, Waitlist } from "./types";
 
 const KOS_COVER_FALLBACK = "/img/kos-placeholder.png";
 
@@ -570,6 +570,7 @@ export type PemesananTampil = Pemesanan & {
   kamar_nama: string;
   kamar_harga: number;
   kamar_stok: number; // sisa stok kamar pada saat pesanan dibuat (source of truth: stok)
+  pembayaran?: Pembayaran | null;
 };
 
 async function withNamaKosKamar(rows: Pemesanan[]): Promise<PemesananTampil[]> {
@@ -577,9 +578,15 @@ async function withNamaKosKamar(rows: Pemesanan[]): Promise<PemesananTampil[]> {
   const supabase = await createClient();
   const kosIds = [...new Set(rows.map((r) => r.kos_id))];
   const kamarIds = [...new Set(rows.map((r) => r.kamar_id))];
-  const [{ data: kosRows }, { data: kamarRows }] = await Promise.all([
+  const pemesananIds = rows.map((r) => r.id);
+  const [{ data: kosRows }, { data: kamarRows }, { data: bayarRows }] = await Promise.all([
     supabase.from("kos").select("id_kos, nama").in("id_kos", kosIds),
     supabase.from("kamar").select("id, nama, harga, stok").in("id", kamarIds),
+    supabase
+      .from("pembayaran")
+      .select("*")
+      .in("pemesanan_id", pemesananIds)
+      .order("created_at", { ascending: false }),
   ]);
   const kosById = new Map(((kosRows ?? []) as { id_kos: string; nama: string }[]).map((k) => [k.id_kos, k.nama]));
   const kamarById = new Map(
@@ -588,12 +595,17 @@ async function withNamaKosKamar(rows: Pemesanan[]): Promise<PemesananTampil[]> {
       { nama: k.nama, harga: k.harga ?? 0, stok: k.stok ?? 0 },
     ])
   );
+  const bayarByPemesanan = new Map<string, Pembayaran>();
+  for (const b of (bayarRows ?? []) as Pembayaran[]) {
+    if (!bayarByPemesanan.has(b.pemesanan_id)) bayarByPemesanan.set(b.pemesanan_id, b);
+  }
   return rows.map((r) => ({
     ...r,
     kos_nama: kosById.get(r.kos_id) ?? "-",
     kamar_nama: kamarById.get(r.kamar_id)?.nama ?? "-",
     kamar_harga: kamarById.get(r.kamar_id)?.harga ?? 0,
     kamar_stok: kamarById.get(r.kamar_id)?.stok ?? 0,
+    pembayaran: bayarByPemesanan.get(r.id) ?? null,
   }));
 }
 

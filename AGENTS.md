@@ -105,6 +105,18 @@ No test runner, no CI workflows, no pre-commit hooks configured.
 - `PemesananForm.tsx` (client, `"use client"`) holds all state: `selectedKamar`, `durasi`, `nama`, `wa`, `tanggal`, `catatan`
 - Dropdown shows kamar names only; `harga` and `stok` shown in ringkasan card on the right
 
+## Pembayaran Flow (Midtrans VA/QRIS)
+- Migrasi `supabase/migrations/20261201_pembayaran.sql` + tabel/RPC `public.pembayaran` (status: `menunggu|dibayar|kedaluwarsa|gagal`; payout: `ditahan|dicairkan`)
+- `src/lib/payment/` — `gateway.ts` (interface + `VA_BANKS` + `BANK_LABEL` + `mapGatewayStatus`), `midtrans.ts` (Core API + `verifyMidtransSignature`), `mock.ts` (dev only, tanpa `MIDTRANS_SERVER_KEY`), `service.ts` (create/sync/expire + `applyPaymentStatus`), `index.ts` (pilih gateway via `MIDTRANS_SERVER_KEY`, `isMockPayment()`)
+- `src/app/[locale]/pembayaran/page.tsx` — picker metode VA/QRIS (server action `createPembayaranAction`, reuse transaksi aktif via `findActivePayment`)
+- `src/app/[locale]/pembayaran/[orderId]/page.tsx` + `PaymentPanel.tsx` — instruksi (VA/QRIS/Mandiri), countdown, sync status, mock settle, polling `router.refresh`
+- `src/app/api/pembayaran/midtrans/route.ts` — webhook notification (POST, signature wajib valid via `verifyMidtransSignature`, cegah capture bila fraud_status != accept)
+- Setelah booking dibuat (`pemesanan/actions.ts`) → redirect ke `/pembayaran?pemesanan=<uuid>` (booking belum aktif sebelum dibayar)
+- Konfirmasi pemilik (`setPemesananStatusAction` → RPC `konfirmasi_pemesanan`) wajib menunggu `status='dibayar'` pembayaran (guard RPC: `belum_dibayar`); self-cancel penyewa diblokir bila sudah dibayar (tanpa refund)
+- Auto-confirm: `applyPaymentStatus` → saat status `dibayar` langsung invoke RPC `konfirmasi_pemesanan` (decrement stok + status `dikonfirmasi`); owner tidak perlu action manual, dan reject owner diblokir bila pembayaran `dibayar`
+- Auto-expire: `expireOverduePayment()` dipanggil server saat halaman pembayaran dibuka + webhook Midtrans
+- Scheduler pencairan dana: admin di `/dashboard/admin/pencairan` (`CairkanButton` → `cairkanPembayaranAction`)
+
 ## Other Notes
 
 - `PRD.md` exists at root but is in `.gitignore` — not committed to repo

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { IconLayoutDashboard, IconHome, IconUsers, IconShieldCheck, IconFileCheck } from "@tabler/icons-react";
+import { IconLayoutDashboard, IconHome, IconUsers, IconShieldCheck, IconFileCheck, IconBuildingBank } from "@tabler/icons-react";
 import LogoutButton from "./LogoutButton";
 
 type Props = {
@@ -22,6 +22,7 @@ export default function AdminSidebar({ userName, userAvatar, userEmail }: Props)
         { href: "/dashboard/admin/pengguna", label: t("users"), icon: IconUsers, exact: false },
         { href: "/dashboard/admin/pengajuan", label: t("verifyOwner"), icon: IconShieldCheck, exact: false },
         { href: "/dashboard/admin/kos", label: t("verifyPub"), icon: IconFileCheck, exact: false },
+        { href: "/dashboard/admin/pencairan", label: t("pencairan"), icon: IconBuildingBank, exact: false },
     ];
 
     return (

@@ -19,6 +19,7 @@ function revalidatePemesananPages() {
     revalidatePath(`/${loc}/dashboard`);
     revalidatePath(`/${loc}/dashboard/pemilik`);
     revalidatePath(`/${loc}/dashboard/pemilik/reservasi`);
+    revalidatePath(`/${loc}/pembayaran`);
   }
 }
 
@@ -75,7 +76,8 @@ export async function createPemesananAction(_prev: unknown, formData: FormData):
     if (error || !booking) return { error: error?.message ?? "Gagal mengklaim tawaran" };
     await supabase.from("waitlist").update({ status: "diklaim", pemesanan_id: booking.id }).eq("id", offer.id).eq("status", "ditawarkan");
     revalidatePemesananPages();
-    redirect(withLocale("/dashboard/reservasi?success=1", locale));
+    // Pesanan belum aktif sebelum dibayar: lanjut ke pemilihan metode bayar.
+    redirect(withLocale(`/pembayaran?pemesanan=${booking.id}`, locale));
   }
   // Sumber kebenaran ketersediaan: stok > 0. Tidak bisa memesan kamar penuh.
   if ((kamar.stok ?? 0) <= 0) {
@@ -97,21 +99,26 @@ export async function createPemesananAction(_prev: unknown, formData: FormData):
   }
 
   const total = (kamar.harga ?? 0) * parsed.data.durasi;
-  const { error } = await supabase.from("pemesanan").insert({
-    user_id: user.id,
-    kos_id: parsed.data.kosId,
-    kamar_id: parsed.data.kamarId,
-    nama_pemesan: parsed.data.nama,
-    no_wa: parsed.data.wa,
-    tanggal_mulai: parsed.data.tanggal,
-    durasi: parsed.data.durasi,
-    total_harga: total,
-    catatan: parsed.data.catatan || null,
-    status: "menunggu",
-  });
-  if (error) return { error: error.message };
+  const { data: created, error } = await supabase
+    .from("pemesanan")
+    .insert({
+      user_id: user.id,
+      kos_id: parsed.data.kosId,
+      kamar_id: parsed.data.kamarId,
+      nama_pemesan: parsed.data.nama,
+      no_wa: parsed.data.wa,
+      tanggal_mulai: parsed.data.tanggal,
+      durasi: parsed.data.durasi,
+      total_harga: total,
+      catatan: parsed.data.catatan || null,
+      status: "menunggu",
+    })
+    .select("id")
+    .single();
+  if (error || !created) return { error: error?.message ?? "Gagal membuat pesanan" };
   revalidatePemesananPages();
-  redirect(withLocale("/dashboard/reservasi?success=1", locale));
+  // Pembayaran wajib sebelum pemilik bisa mengonfirmasi (guard di RPC).
+  redirect(withLocale(`/pembayaran?pemesanan=${created.id}`, locale));
 }
 
 // Batalkan pesanan milik sendiri. Hanya dari status 'menunggu'
@@ -128,6 +135,16 @@ export async function cancelPemesananAction(_prev: unknown, formData: FormData):
   if (!row) return { error: "Pesanan tidak ditemukan" };
   if (row.user_id !== user.id) return { error: "Bukan pesanan Anda" };
   if (row.status !== "menunggu") return { error: "Hanya pesanan menunggu yang bisa dibatalkan" };
+  // Tanpa refund: pesanan yang sudah dibayar tidak boleh dibatalkan sendiri.
+  const { data: paidRows } = await supabase
+    .from("pembayaran")
+    .select("id")
+    .eq("pemesanan_id", id)
+    .eq("status", "dibayar")
+    .limit(1);
+  if (paidRows && paidRows.length > 0) {
+    return { error: "Pesanan sudah dibayar. Hubungi admin untuk pembatalan." };
+  }
   const { error } = await supabase.from("pemesanan").update({ status: "dibatalkan" }).eq("id", id);
   if (error) return { error: error.message };
   revalidatePemesananPages();
@@ -173,6 +190,7 @@ export async function setPemesananStatusAction(_prev: unknown, formData: FormDat
     if (rpcError) return { error: rpcError.message };
     const rpcResult = typeof rpcData === "string" ? rpcData : "";
     if (rpcResult === "stok_habis") return { error: "Kamar sudah penuh" };
+    if (rpcResult === "belum_dibayar") return { error: "Penyewa belum menyelesaikan pembayaran" };
     if (rpcResult !== "ok") return { error: "Pesanan tidak valid" };
 
     revalidatePemesananPages();
@@ -189,6 +207,17 @@ export async function setPemesananStatusAction(_prev: unknown, formData: FormDat
   if (!isAlasanPenolakanKey(alasanKey)) return { error: "Pilih alasan penolakan" };
   if (alasanKey === "lainnya" && !alasanCustom) return { error: "Isi alasan penolakan" };
   if (alasanCustom.length > 200) return { error: "Alasan penolakan maksimal 200 karakter" };
+
+  // Setelah pembayaran lunas, booking diproses otomatis — owner tidak boleh menolak.
+  const { data: paidPayRows } = await supabase
+    .from("pembayaran")
+    .select("id")
+    .eq("pemesanan_id", id)
+    .eq("status", "dibayar")
+    .limit(1);
+  if (paidPayRows && paidPayRows.length > 0) {
+    return { error: "Pembayaran sudah lunas; booking diproses otomatis" };
+  }
 
   // Guard status di query supaya double-submit tidak memproses pesanan dua kali.
   const { data: updated, error } = await supabase

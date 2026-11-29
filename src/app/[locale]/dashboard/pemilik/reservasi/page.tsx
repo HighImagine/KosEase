@@ -63,13 +63,20 @@ export default async function ReservasiMasukPage() {
                         </p>
                         <p className="mt-0.5 text-xs text-text-secondary">{t("stockLeft", { n: Math.max(0, p.kamar_stok ?? 0) })}</p>
                         {p.catatan && <p className="mt-1 text-xs italic text-text-secondary">“{p.catatan}”</p>}
+                        <p className="mt-1 text-[10px] font-semibold text-text-secondary">
+                          {p.pembayaran?.status === "dibayar"
+                            ? t("paid")
+                            : p.pembayaran?.status === "menunggu"
+                              ? t("paymentPending")
+                              : t("unpaid")}
+                        </p>
                       </div>
                       <span className="shrink-0">
                         <StatusPemesananPill status={p.status} label={tr(statusPemesananKey[p.status])} />
                       </span>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                      <ConfirmButton pemesananId={p.id} stok={p.kamar_stok} />
+                      <ConfirmButton pemesananId={p.id} stok={p.kamar_stok} paid={p.pembayaran?.status === "dibayar"} />
                       <RejectButton pemesananId={p.id} />
                     </div>
                   </div>

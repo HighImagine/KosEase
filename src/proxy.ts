@@ -60,6 +60,7 @@ export default async function proxy(request: NextRequest) {
   const isAdminPath = path.startsWith("/dashboard/admin");
   const isPemilikPath = path.startsWith("/dashboard/pemilik");
   const isDashboard = path.startsWith("/dashboard");
+  const isPembayaran = path.startsWith("/pembayaran");
   const isAuth = ["/login", "/register"].includes(path);
 
   // Role dibaca sekali per request lalu dipakai guard auth/admin/pemilik.
@@ -75,7 +76,7 @@ export default async function proxy(request: NextRequest) {
     return cachedRole;
   };
 
-  if (!user && (isDashboard || isAdminPath)) {
+  if (!user && (isDashboard || isAdminPath || isPembayaran)) {
     const url = request.nextUrl.clone();
     url.pathname = `/${locale}/login`;
     url.searchParams.set("next", path);

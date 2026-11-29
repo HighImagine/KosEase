@@ -77,9 +77,31 @@ export default async function ReservasiPage() {
                         <p className="mt-0.5 text-xs text-text-primary">{alasan}</p>
                       </div>
                     )}
+                    {p.pembayaran?.status === "dibayar" && (
+                      <p className="mt-3 inline-block rounded-full bg-success/10 px-3 py-1 text-[10px] font-semibold text-success">
+                        {t("paidBadge")}
+                      </p>
+                    )}
                     {p.status === "menunggu" && (
-                      <div className="mt-3 border-t border-border pt-3">
-                        <CancelButton pemesananId={p.id} />
+                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                        {p.pembayaran?.status === "dibayar" ? (
+                          <span className="text-[10px] text-text-secondary">{t("awaitingOwner")}</span>
+                        ) : p.pembayaran?.status === "menunggu" ? (
+                          <Link
+                            href={`/pembayaran/${p.pembayaran.order_id}`}
+                            className="rounded-lg bg-accent px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-orange-600"
+                          >
+                            {t("continuePayment")}
+                          </Link>
+                        ) : (
+                          <Link
+                            href={`/pembayaran?pemesanan=${p.id}`}
+                            className="rounded-lg bg-accent px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-orange-600"
+                          >
+                            {t("payNow")}
+                          </Link>
+                        )}
+                        {p.pembayaran?.status !== "dibayar" && <CancelButton pemesananId={p.id} />}
                       </div>
                     )}
                     {p.status === "dikonfirmasi" && <PerpanjanganForm pemesananId={p.id} />}

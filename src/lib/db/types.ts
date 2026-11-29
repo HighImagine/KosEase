@@ -7,6 +7,36 @@ export type StatusPublikasi = "draft" | "tayang";
 export type Ketersediaan = "Tersedia" | "Penuh";
 export type StatusPenarikan = "menunggu" | "disetujui" | "ditolak";
 
+// Pembayaran pesanan lewat Midtrans (VA/QRIS). Tanpa refund — keputusan proyek.
+export type MetodePembayaran = "bank_transfer" | "echannel" | "permata" | "qris";
+export type BankPembayaran = "bca" | "bni" | "bri" | "mandiri" | "permata" | "cimb";
+export type StatusPembayaran = "menunggu" | "dibayar" | "kedaluwarsa" | "gagal";
+export type StatusPencairan = "ditahan" | "dicairkan";
+
+export type Pembayaran = {
+  id: string;
+  pemesanan_id: string;
+  user_id: string;
+  order_id: string;
+  gateway: string;
+  metode: MetodePembayaran | null;
+  bank: BankPembayaran | null;
+  va_number: string | null;
+  bill_key: string | null;
+  biller_code: string | null;
+  qr_url: string | null;
+  qr_string: string | null;
+  gross_amount: number;
+  status: StatusPembayaran;
+  paid_at: string | null;
+  expires_at: string;
+  payout_status: StatusPencairan;
+  dicairkan_at: string | null;
+  dicairkan_oleh: string | null;
+  gateway_payload: Record<string, unknown> | null;
+  created_at: string;
+};
+
 // Aturan kos (checkbox di dashboard pemilik). Daftar lengkap + label/icon
 // ada di src/lib/aturan.ts. Key disimpan sebagai text[] di kolom kos.aturan.
 export type AturanKos =

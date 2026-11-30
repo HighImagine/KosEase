@@ -10,7 +10,7 @@ const BASE = isProduction ? "https://api.midtrans.com" : "https://api.sandbox.mi
 function authHeader(): string {
   const key = process.env.MIDTRANS_SERVER_KEY;
   if (!key) throw new Error("MIDTRANS_SERVER_KEY belum diisi");
-  return `Basic ${Buffer.from(`${key}:`).toString("base64")}`;
+  return `Basic ${Buffer.from(`${key}:${key}`).toString("base64")}`;
 }
 
 async function request(path: string, init?: RequestInit): Promise<Record<string, unknown>> {
@@ -26,6 +26,7 @@ async function request(path: string, init?: RequestInit): Promise<Record<string,
   });
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
+    console.error("Midtrans API error:", res.status, json);
     const message = typeof json.status_message === "string" ? json.status_message : `Midtrans error ${res.status}`;
     throw new Error(message);
   }

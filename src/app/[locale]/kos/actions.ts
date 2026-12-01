@@ -64,27 +64,11 @@ async function assertKosAccess(kosId: string) {
   return { supabase, user, role, kosTipe };
 }
 
-// harga termurah kos = min(harga kamar). Dipanggil setiap kamar berubah.
-async function recalcHargaMin(kosId: string) {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("kamar")
-    .select("harga")
-    .eq("kos_id", kosId)
-    .order("harga", { ascending: true })
-    .limit(1);
-  const min = (data?.[0] as { harga?: number } | undefined)?.harga;
-  if (typeof min === "number") {
-    await supabase.from("kos").update({ harga: min }).eq("id_kos", kosId);
-  }
-}
-
 const kosSchema = z.object({
   nama: z.string().min(2, "Nama minimal 2 karakter"),
   tipe: z.enum(["Campur", "Laki-laki", "Perempuan"], { message: "Tipe tidak valid" }),
   lokasi: z.string().min(2, "Lokasi wajib diisi"),
   alamat: z.string().min(5, "Alamat minimal 5 karakter"),
-  harga: z.coerce.number().int("Harga harus bilangan bulat").min(0, "Harga tidak valid"),
   status_publikasi: z.enum(["draft", "tayang"]).default("draft"),
   deskripsi: z.string().max(2000, "Deskripsi maksimal 2000 karakter").optional().or(z.literal("")),
 });
@@ -158,7 +142,6 @@ export async function createKosAction(_prev: unknown, formData: FormData): Promi
       tipe: parsed.data.tipe,
       lokasi: parsed.data.lokasi,
       alamat: parsed.data.alamat,
-      harga: parsed.data.harga,
       status_publikasi: parsed.data.status_publikasi,
       deskripsi: parsed.data.deskripsi || null,
     })
@@ -224,7 +207,6 @@ export async function updateKosAction(_prev: unknown, formData: FormData): Promi
       tipe: parsed.data.tipe,
       lokasi: parsed.data.lokasi,
       alamat: parsed.data.alamat,
-      harga: parsed.data.harga,
       status_publikasi: parsed.data.status_publikasi,
       deskripsi: parsed.data.deskripsi || null,
     })
@@ -443,7 +425,6 @@ export async function upsertKamarAction(_prev: unknown, formData: FormData): Pro
     if (fasilitasError) return { error: fasilitasError.message };
   }
 
-  await recalcHargaMin(kosId);
   revalidateKosPages(kosId);
   return { success: kamarId ? "Kamar diperbarui" : "Kamar ditambahkan" };
 }
@@ -468,7 +449,6 @@ export async function deleteKamarAction(_prev: unknown, formData: FormData): Pro
 
   const { error } = await access.supabase.from("kamar").delete().eq("id", kamarId).eq("kos_id", kosId);
   if (error) return { error: error.message };
-  await recalcHargaMin(kosId);
   revalidateKosPages(kosId);
   return { success: "Kamar dihapus" };
 }

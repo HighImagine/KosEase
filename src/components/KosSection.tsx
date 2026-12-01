@@ -35,13 +35,13 @@ export default async function KosSection() {
                 </Link>
 
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {cards.map(({ kos, cover, kamarTersedia, kamarTotal, stokTersedia }) => (
+                    {cards.map(({ kos, cover, kamarTersedia, kamarTotal, stokTersedia, hargaTermurah }) => (
                         <KosCard
                             key={kos.id_kos}
                             id={kos.id_kos}
                             nama={kos.nama}
                             lokasi={kos.lokasi}
-                            harga={kos.harga}
+                            harga={hargaTermurah ?? 0}
                             gambar={cover ?? "/img/kos-placeholder.png"}
                             tipe={kos.tipe}
                             kamarTersedia={kamarTersedia}

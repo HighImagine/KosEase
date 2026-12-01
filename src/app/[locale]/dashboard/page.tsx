@@ -86,14 +86,14 @@ export default async function DashboardPage() {
                                                 {kosTerbaru.length === 0 ? (
                                                     <p className="text-xs text-text-secondary">{t("noKos")}</p>
                                                 ) : (
-                                                    kosTerbaru.map(({ kos, cover }) => (
+                                                    kosTerbaru.map(({ kos, cover, hargaTermurah }) => (
                                                         <Link key={kos.id_kos} href={`/kos/${kos.id_kos}`} className="flex items-center gap-3 rounded-xl border border-border p-3 hover:border-primary">
                                                             <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg">
                                                                 <Image src={cover ?? "/img/kos-placeholder.png"} alt={kos.nama} fill sizes="48px" className="object-cover" />
                                                             </div>
                                                             <div className="min-w-0">
                                                                 <p className="truncate text-xs font-semibold text-text-primary">{kos.nama}</p>
-                                                                <p className="mt-0.5 truncate text-[10px] text-text-secondary">{kos.lokasi} · {formatHarga(kos.harga)}{tc("perMonthShort")}</p>
+                                                                <p className="mt-0.5 truncate text-[10px] text-text-secondary">{kos.lokasi} · {formatHarga(hargaTermurah ?? 0)}{tc("perMonthShort")}</p>
                                                             </div>
                                                         </Link>
                                                     ))

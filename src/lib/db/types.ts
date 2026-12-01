@@ -6,6 +6,7 @@ export type TipeKos = "Campur" | "Laki-laki" | "Perempuan";
 export type StatusPublikasi = "draft" | "tayang";
 export type Ketersediaan = "Tersedia" | "Penuh";
 export type StatusPenarikan = "menunggu" | "disetujui" | "ditolak";
+export type SatuanDurasi = "hari" | "bulan" | "tahun";
 
 // Pembayaran pesanan lewat Midtrans Snap. Tanpa refund — keputusan proyek.
 export type MetodePembayaran = "snap";
@@ -63,7 +64,8 @@ export type Waitlist = {
   nama: string;
   no_wa: string;
   tanggal_mulai: string; // date
-  durasi: number; // bulan
+  durasi: number; // angka satuan
+  satuan_durasi: SatuanDurasi;
   catatan: string | null;
   status: StatusWaitlist;
   slot_mulai: string | null;
@@ -89,6 +91,7 @@ export type PengajuanPerpanjangan = {
   pemesanan_id: string;
   user_id: string;
   tambahan_bulan: number;
+  satuan_durasi: SatuanDurasi;
   status: "menunggu" | "disetujui" | "ditolak";
   diproses_oleh: string | null;
   diproses_at: string | null;
@@ -115,7 +118,7 @@ export type Kos = {
   tipe: TipeKos;
   lokasi: string;
   alamat: string;
-  harga: number; // bigint, harga termurah (auto-update dari kamar)
+  harga: number; // bigint, tidak lagi diisi (diambil dari min kamar.harga)
   status_publikasi: StatusPublikasi;
   deskripsi: string | null;
   rating: number; // numeric(2,1), default 0 (dihitung saat fitur ulasan ada)
@@ -158,6 +161,7 @@ export type KosCardData = {
   kamarTersedia: number; // jumlah tipe kamar dengan ketersediaan Tersedia
   kamarTotal: number;
   stokTersedia: number; // total stok kamar Tersedia
+  hargaTermurah: number | null; // min harga kamar milik kos ini (null jika belum ada kamar)
   fasilitas?: string[]; // nama fasilitas yang dimiliki kos (via detail_kos; opsional untuk fallback statis)
 };
 

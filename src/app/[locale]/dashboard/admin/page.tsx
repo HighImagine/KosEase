@@ -3,7 +3,7 @@ import DashboardNavbar from "@/components/DashboardNavbar";
 import DashboardSidebarUserWrapper from "@/components/DashboardSidebarWrapper";
 import StatTile from "@/components/StatTile";
 import { createClient } from "@/lib/supabase/server";
-import { getAdminDashboardData, getUserRoleCounts } from "@/lib/db/queries";
+import { getAdminDashboardData, getMinKamarHargaByKos, getUserRoleCounts } from "@/lib/db/queries";
 import { formatHarga } from "@/lib/format";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -69,6 +69,7 @@ export default async function AdminBerandaPage() {
   const allKos = data.allKos;
   const penarikan = data.penarikan;
   const draftKos = allKos.filter((k) => k.status_publikasi !== "tayang").slice(0, 3);
+  const hargaByKos = await getMinKamarHargaByKos(allKos.map((k) => k.id_kos));
   const namaKosById = new Map(allKos.map((k) => [k.id_kos, k.nama]));
 
   return (
@@ -205,7 +206,7 @@ export default async function AdminBerandaPage() {
                     <div key={k.id_kos} className="flex items-center justify-between rounded-xl border border-border px-4 py-2.5">
                       <div>
                         <p className="text-xs font-semibold text-text-primary">{k.nama}</p>
-                        <p className="mt-0.5 text-[10px] text-text-secondary">{k.lokasi} · {formatHarga(k.harga)}{tc("perMonthShort")}</p>
+                        <p className="mt-0.5 text-[10px] text-text-secondary">{k.lokasi} · {formatHarga(hargaByKos.get(k.id_kos) ?? 0)}{tc("perMonthShort")}</p>
                       </div>
                       <span className="rounded-full bg-warning px-3 py-1 text-[10px] font-semibold text-white">{t("statDraft")}</span>
                     </div>

@@ -1,7 +1,7 @@
 // Query baca kos dari Supabase. Semua query publik hanya menyentuh
 // kos dengan status_publikasi = 'tayang' (diperkuat juga oleh RLS).
 import { createClient } from "@/lib/supabase/server";
-import type { Galeri, Kamar, Kos, KosCardData, KosDetail, Notifikasi, Pembayaran, PengajuanPenarikan, PengajuanPerpanjangan, Waitlist } from "./types";
+import type { Galeri, Kamar, Kos, KosCardData, KosDetail, Notifikasi, Pembayaran, PengajuanPenarikan, PengajuanPerpanjangan, SatuanDurasi, Waitlist } from "./types";
 
 const KOS_COVER_FALLBACK = "/img/kos-placeholder.png";
 
@@ -37,14 +37,17 @@ export async function getTayangKosCards(): Promise<KosCardData[]> {
   const ids = kosList.map((k) => k.id_kos);
 
   const [{ data: kamarRows }, { data: galeriRows }] = await Promise.all([
-    supabase.from("kamar").select("kos_id, ketersediaan, stok").in("kos_id", ids),
+    supabase
+      .from("kamar")
+      .select("kos_id, ketersediaan, stok, harga")
+      .in("kos_id", ids),
     supabase
       .from("galeri")
       .select("kos_id, image_url, created_at")
       .in("kos_id", ids)
       .order("created_at", { ascending: true }),
   ]);
-  const kamar = (kamarRows ?? []) as Pick<Kamar, "kos_id" | "ketersediaan" | "stok">[];
+  const kamar = (kamarRows ?? []) as Pick<Kamar, "kos_id" | "ketersediaan" | "stok" | "harga">[];
   const galeri = (galeriRows ?? []) as Pick<Galeri, "kos_id" | "image_url" | "created_at">[];
 
   const coverByKos = new Map<string, string>();
@@ -66,15 +69,45 @@ export async function getTayangKosCards(): Promise<KosCardData[]> {
   return kosList.map((kos) => {
     const km = kamar.filter((k) => k.kos_id === kos.id_kos);
     const tersedia = km.filter((k) => k.ketersediaan === "Tersedia");
+    const hargaTermurah =
+      tersedia.length > 0
+        ? Math.min(...tersedia.map((k) => k.harga ?? 0))
+        : null;
     return {
       kos,
       cover: coverByKos.get(kos.id_kos) ?? KOS_COVER_FALLBACK,
       kamarTersedia: tersedia.length,
       kamarTotal: km.length,
       stokTersedia: tersedia.reduce((a, k) => a + (k.stok ?? 0), 0),
+      hargaTermurah,
       fasilitas: fasilitasByKos.get(kos.id_kos) ?? [],
     };
   });
+}
+
+// Harga kamar termurah per kos_id. Digunakan halaman dashboard yang hanya
+// ambil data kos (tanpa join kamar) tapi tetap perlu tampilkan harga termurah.
+export async function getMinKamarHargaByKos(kosIds: string[]): Promise<Map<string, number | null>> {
+  const result = new Map<string, number | null>();
+  if (kosIds.length === 0) return result;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("kamar")
+    .select("kos_id, harga, ketersediaan")
+    .in("kos_id", kosIds);
+  const rows = (data ?? []) as { kos_id: string; harga: number | null; ketersediaan: string | null }[];
+  const byKos = new Map<string, number[]>();
+  for (const r of rows) {
+    if (r.ketersediaan !== "Tersedia") continue;
+    const list = byKos.get(r.kos_id) ?? [];
+    if (r.harga != null) list.push(r.harga);
+    byKos.set(r.kos_id, list);
+  }
+  for (const id of kosIds) {
+    const list = byKos.get(id);
+    result.set(id, list?.length ? Math.min(...list) : null);
+  }
+  return result;
 }
 
 // Detail publik: hanya kos tayang. Kembalikan null jika tidak ada / masih draft.
@@ -553,7 +586,8 @@ export type Pemesanan = {
   nama_pemesan: string;
   no_wa: string;
   tanggal_mulai: string; // date
-  durasi: number; // bulan
+  durasi: number; // angka satuan
+  satuan_durasi: SatuanDurasi;
   total_harga: number;
   catatan: string | null;
   status: StatusPemesanan;

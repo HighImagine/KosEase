@@ -44,6 +44,8 @@ export default async function KosDetailPage({ params }: PageProps) {
     const owner = await getKosOwner(kos.id_pemilik);
     // Sekarang: ketersediaan ditentukan dari stok aktual (stok > 0).
     const canOrder = hasAvailableKamar(kamar);
+    // Harga tampilan = termurah dari kamar milik kos ini (null jika belum ada kamar).
+    const hargaTermurah = kamar.length > 0 ? Math.min(...kamar.map((k) => k.harga ?? 0)) : null;
 
     return (
         <><main className="min-h-screen bg-background">
@@ -256,7 +258,7 @@ export default async function KosDetailPage({ params }: PageProps) {
                         </p>
 
                         <p className="mt-1 font-heading text-2xl font-bold text-primary">
-                            {formatHarga(kos.harga)}
+                            {formatHarga(hargaTermurah ?? 0)}
                             <span className="font-body text-sm font-normal text-text-secondary"> {tc("perMonth")}</span>
                         </p>
 

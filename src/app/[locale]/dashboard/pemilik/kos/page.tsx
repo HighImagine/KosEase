@@ -1,7 +1,7 @@
 import DashboardNavbar from "@/components/DashboardNavbar";
 import DashboardSidebarUserWrapper from "@/components/DashboardSidebarWrapper";
 import EmptyStateCard from "@/components/EmptyStateCard";
-import { getMyKosList, getPendingPenarikan } from "@/lib/db/queries";
+import { getMinKamarHargaByKos, getMyKosList, getPendingPenarikan } from "@/lib/db/queries";
 import { formatHarga } from "@/lib/format";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -12,6 +12,7 @@ export default async function KelolaKosPage() {
   const tc = await getTranslations("Common");
   const to = await getTranslations("OwnerOnboarding");
   const [kosList, pending] = await Promise.all([getMyKosList(), getPendingPenarikan()]);
+  const hargaByKos = await getMinKamarHargaByKos(kosList.map((k) => k.id_kos));
   const pendingByKos = new Map(pending.map((p) => [p.kos_id, p.alasan]));
 
   return (
@@ -52,7 +53,7 @@ export default async function KelolaKosPage() {
                     <div>
                       <h3 className="font-heading text-base font-bold text-text-primary">{kos.nama}</h3>
                       <p className="mt-0.5 text-xs text-text-secondary">{kos.lokasi} · {kos.tipe}</p>
-                      <p className="mt-1 text-sm font-bold text-primary">{formatHarga(kos.harga)}<span className="text-xs font-normal text-text-secondary"> {tc("perMonth")}</span></p>
+                      <p className="mt-1 text-sm font-bold text-primary">{formatHarga(hargaByKos.get(kos.id_kos) ?? 0)}<span className="text-xs font-normal text-text-secondary"> {tc("perMonth")}</span></p>
                     </div>
                     <span className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-semibold text-white ${kos.status_publikasi === "tayang" ? "bg-success" : "bg-warning"}`}>
                       {kos.status_publikasi === "tayang" ? t("tayang") : t("draft")}

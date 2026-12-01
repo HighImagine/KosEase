@@ -9,6 +9,8 @@ const PLACEHOLDER = "/img/kos-placeholder.png";
 export function getFallbackKosCards(): KosCardData[] {
   return kosList.map((k) => {
     const tersedia = k.kamar.filter((r) => r.ketersediaan === "Tersedia");
+    const hargaTermurah =
+      k.kamar.length > 0 ? Math.min(...k.kamar.map((r) => r.harga)) : null;
     return {
       kos: {
         id_kos: String(k.id),
@@ -30,6 +32,7 @@ export function getFallbackKosCards(): KosCardData[] {
       kamarTersedia: tersedia.length,
       kamarTotal: k.kamar.length,
       stokTersedia: tersedia.reduce((a, r) => a + r.stok, 0),
+      hargaTermurah,
     };
   });
 }

@@ -29,10 +29,16 @@ const pesanSchema = z.object({
   nama: z.string().min(1, "Wajib diisi"),
   wa: z.string().min(1, "Wajib diisi"),
   tanggal: z.string().min(1, "Wajib diisi"),
-  durasi: z.coerce.number().int().min(1).max(24),
+  durasi: z.coerce.number().int().min(1),
+  satuan: z.enum(["hari", "bulan", "tahun"]).default("bulan"),
   catatan: z.string().max(1000).optional().or(z.literal("")),
   waitlistId: z.string().uuid().optional().or(z.literal("")),
 });
+
+const hitungTotal = (harga: number, durasi: number, satuan: "hari" | "bulan" | "tahun") =>
+  satuan === "hari" ? (harga / 30) * durasi : satuan === "tahun" ? harga * 12 * durasi : harga * durasi;
+
+const durasiMaxBySatuan = (s: "hari" | "bulan" | "tahun") => (s === "hari" ? 30 : s === "tahun" ? 2 : 24);
 
 // Buat pesanan baru. Total dihitung ulang di server (harga kamar x durasi),
 // status awal selalu 'menunggu'. Kamar penuh / kos tidak tayang ditolak.
@@ -40,6 +46,9 @@ export async function createPemesananAction(_prev: unknown, formData: FormData):
   const raw = Object.fromEntries(formData) as Record<string, string>;
   const parsed = pesanSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (parsed.data.durasi > durasiMaxBySatuan(parsed.data.satuan)) {
+    return { error: `Durasi maksimal ${durasiMaxBySatuan(parsed.data.satuan)} ${parsed.data.satuan}` };
+  }
   const locale = formLocale(formData);
 
   const supabase = await createClient();
@@ -69,10 +78,10 @@ export async function createPemesananAction(_prev: unknown, formData: FormData):
   if (parsed.data.tanggal < new Date().toISOString().slice(0, 10)) return { error: "Tanggal mulai tidak boleh di masa lalu" };
   if (parsed.data.waitlistId) {
     const { data: rows } = await supabase.from("waitlist").select("*").eq("id", parsed.data.waitlistId).eq("user_id", user.id).limit(1);
-    const offer = rows?.[0] as { id: string; kos_id: string; kamar_id: string; nama: string; no_wa: string; slot_mulai: string | null; durasi: number; catatan: string | null; status: string; berlaku_sampai: string | null } | undefined;
+    const offer = rows?.[0] as { id: string; kos_id: string; kamar_id: string; nama: string; no_wa: string; slot_mulai: string | null; durasi: number; satuan_durasi: string; catatan: string | null; status: string; berlaku_sampai: string | null } | undefined;
     if (!offer || offer.status !== "ditawarkan" || !offer.slot_mulai || !offer.berlaku_sampai || new Date(offer.berlaku_sampai) < new Date()) return { error: "Tawaran waitlist sudah tidak berlaku" };
     if (offer.kos_id !== parsed.data.kosId || offer.kamar_id !== parsed.data.kamarId) return { error: "Tawaran tidak cocok" };
-    const { data: booking, error } = await supabase.from("pemesanan").insert({ user_id: user.id, kos_id: offer.kos_id, kamar_id: offer.kamar_id, nama_pemesan: offer.nama, no_wa: offer.no_wa, tanggal_mulai: offer.slot_mulai, durasi: offer.durasi, total_harga: kamar.harga * offer.durasi, catatan: offer.catatan, status: "menunggu", waitlist_id: offer.id }).select("id").single();
+    const { data: booking, error } = await supabase.from("pemesanan").insert({ user_id: user.id, kos_id: offer.kos_id, kamar_id: offer.kamar_id, nama_pemesan: offer.nama, no_wa: offer.no_wa, tanggal_mulai: offer.slot_mulai, durasi: offer.durasi, total_harga: hitungTotal(kamar.harga, offer.durasi, offer.satuan_durasi as "hari" | "bulan" | "tahun"), catatan: offer.catatan, status: "menunggu", waitlist_id: offer.id, satuan_durasi: offer.satuan_durasi }).select("id").single();
     if (error || !booking) return { error: error?.message ?? "Gagal mengklaim tawaran" };
     await supabase.from("waitlist").update({ status: "diklaim", pemesanan_id: booking.id }).eq("id", offer.id).eq("status", "ditawarkan");
     revalidatePemesananPages();
@@ -90,6 +99,7 @@ export async function createPemesananAction(_prev: unknown, formData: FormData):
       no_wa: parsed.data.wa,
       tanggal_mulai: parsed.data.tanggal,
       durasi: parsed.data.durasi,
+      satuan_durasi: parsed.data.satuan,
       catatan: parsed.data.catatan || null,
       status: "menunggu",
     });
@@ -98,7 +108,7 @@ export async function createPemesananAction(_prev: unknown, formData: FormData):
     return { success: "Kamar penuh — Anda masuk antrian waitlist" };
   }
 
-  const total = (kamar.harga ?? 0) * parsed.data.durasi;
+  const total = hitungTotal(kamar.harga ?? 0, parsed.data.durasi, parsed.data.satuan);
   const { data: created, error } = await supabase
     .from("pemesanan")
     .insert({
@@ -109,6 +119,7 @@ export async function createPemesananAction(_prev: unknown, formData: FormData):
       no_wa: parsed.data.wa,
       tanggal_mulai: parsed.data.tanggal,
       durasi: parsed.data.durasi,
+      satuan_durasi: parsed.data.satuan,
       total_harga: total,
       catatan: parsed.data.catatan || null,
       status: "menunggu",

@@ -137,11 +137,6 @@ export default function KosForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="harga" className={labelCls}>{t("price")}</label>
-          <input id="harga" name="harga" type="number" min={0} step={50000} required defaultValue={kos?.harga ?? 0} className={inputCls} />
-          <p className="mt-1 text-[10px] text-text-secondary">{t("priceHint")}</p>
-        </div>
-        <div>
           <span className={labelCls}>{t("status")}</span>
           {kos ? (
             <>

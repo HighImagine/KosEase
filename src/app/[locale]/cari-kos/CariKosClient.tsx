@@ -31,7 +31,9 @@ export default function CariKosClient({ initial }: { initial: KosCardData[] }) {
     .filter((nama) => nama !== "Parkir Motor Luas")
     .sort((a, b) => a.localeCompare(b));
 
-  const hargaList = Array.from(new Set(initial.map((c) => c.kos.harga).filter((h) => h > 0))).sort((a, b) => a - b);
+  const hargaList = Array.from(
+    new Set(initial.map((c) => c.hargaTermurah).filter((h): h is number => h != null && h > 0)),
+  ).sort((a, b) => a - b);
   const hargaMin = hargaList[0] ?? 0;
   const hargaMax = hargaList[hargaList.length - 1] ?? 0;
   const [maxHarga, setMaxHarga] = useState(hargaMax);
@@ -64,12 +66,12 @@ export default function CariKosClient({ initial }: { initial: KosCardData[] }) {
     updateTipe("");
   };
 
-  const filtered = initial.filter(({ kos, fasilitas: kosFasilitas }) => {
+  const filtered = initial.filter(({ kos, fasilitas: kosFasilitas, hargaTermurah }) => {
     if (q && !`${kos.nama} ${kos.lokasi}`.toLowerCase().includes(q.toLowerCase())) return false;
     if (lokasi && kos.lokasi !== lokasi) return false;
     if (tipe && kos.tipe !== tipe) return false;
     if (fasilitas.length > 0 && !fasilitas.every((f) => (kosFasilitas ?? []).includes(f))) return false;
-    if (kos.harga < hargaMin || kos.harga > maxHarga) return false;
+    if (hargaTermurah != null && (hargaTermurah < hargaMin || hargaTermurah > maxHarga)) return false;
     return true;
   });
 
@@ -208,13 +210,13 @@ export default function CariKosClient({ initial }: { initial: KosCardData[] }) {
 
       <div className="mt-10">
         <div className="mt-5 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map(({ kos, cover, kamarTersedia, kamarTotal, stokTersedia }) => (
+          {filtered.map(({ kos, cover, kamarTersedia, kamarTotal, stokTersedia, hargaTermurah }) => (
             <KosCard
               key={kos.id_kos}
               id={kos.id_kos}
               nama={kos.nama}
               lokasi={kos.lokasi}
-              harga={kos.harga}
+              harga={hargaTermurah ?? 0}
               gambar={cover ?? "/img/kos-placeholder.png"}
               tipe={kos.tipe}
               kamarTersedia={kamarTersedia}

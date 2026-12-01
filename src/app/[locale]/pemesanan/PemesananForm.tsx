@@ -27,12 +27,29 @@ export default function PemesananForm({ kos, claim = null }: Props) {
     const [nama, setNama] = useState("");
     const [wa, setWa] = useState("");
     const [tanggal, setTanggal] = useState(claim?.slotMulai ?? "");
+    const today = (() => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    })();
     const [durasi, setDurasi] = useState(3);
+    const [satuan, setSatuan] = useState<"hari" | "bulan" | "tahun">("bulan");
     const [catatan, setCatatan] = useState("");
 
     const selected = kos?.kamar.find((k) => k.id === selectedKamarId);
     const hargaPerBulan = selected?.harga ?? 0;
-    const total = selected ? hargaPerBulan * durasi : 0;
+    const total = selected
+        ? satuan === "hari"
+            ? (hargaPerBulan / 30) * durasi
+            : satuan === "tahun"
+              ? hargaPerBulan * 12 * durasi
+              : hargaPerBulan * durasi
+        : 0;
+
+    const durasiMin = 1;
+    const durasiMax = satuan === "hari" ? 30 : satuan === "tahun" ? 2 : 24;
+
+    const durasiOptions = (s: "hari" | "bulan" | "tahun") =>
+        s === "hari" ? [1, 3, 7, 14] : s === "tahun" ? [1, 2] : [1, 3, 6, 12];
 
     if (!kos) {
         return (
@@ -81,16 +98,26 @@ export default function PemesananForm({ kos, claim = null }: Props) {
                 <div className="grid grid-cols-2 gap-4">
                     <div>
                         <label className="text-sm font-semibold text-text-primary">{t("startDate")}</label>
-                        <input name="tanggal" type="date" value={tanggal} readOnly={!!claim} onChange={(e) => setTanggal(e.target.value)} className="mt-1.5 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
+                        <input name="tanggal" type="date" min={today} value={tanggal} readOnly={!!claim} onChange={(e) => setTanggal(e.target.value)} className="mt-1.5 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
                     </div>
                     <div>
                         <label className="text-sm font-semibold text-text-primary">{t("duration")}</label>
-                        <select name="durasi" value={durasi} onChange={(e) => setDurasi(Number(e.target.value))} className="mt-1.5 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary">
-                            <option value={1}>{t("durationOption", { n: 1 })}</option>
-                            <option value={3}>{t("durationOption", { n: 3 })}</option>
-                            <option value={6}>{t("durationOption", { n: 6 })}</option>
-                            <option value={12}>{t("durationOption", { n: 12 })}</option>
-                        </select>
+                        <div className="mt-1.5 gap-2">
+                            <select name="durasi" value={durasi} onChange={(e) => setDurasi(Math.max(durasiMin, Math.min(durasiMax, Number(e.target.value))))} className="mt-1.5 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary">
+                                {durasiOptions(satuan).map((n) => (
+                                    <option key={n} value={n}>{t("durationOption", { n })}</option>
+                                ))}
+                            </select>
+                            <select name="satuan" value={satuan} onChange={(e) => {
+                                const s = e.target.value as "hari" | "bulan" | "tahun";
+                                setSatuan(s);
+                                setDurasi(Math.min(durasi, s === "hari" ? 30 : s === "tahun" ? 2 : 24));
+                            }} className="mt-1.5 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary">
+                                <option value="hari">{t("satuanHari")}</option>
+                                <option value="bulan">{t("satuanBulan")}</option>
+                                <option value="tahun">{t("satuanTahun")}</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
                 <div>
@@ -106,7 +133,7 @@ export default function PemesananForm({ kos, claim = null }: Props) {
                     <div className="flex justify-between"><span className="text-text-secondary">{t("sumType")}</span><span className="font-semibold text-text-primary">{selected?.nama ?? t("dash")}</span></div>
                     <div className="flex justify-between"><span className="text-text-secondary">{t("sumPrice")}</span><span className="font-semibold text-text-primary">{formatHarga(hargaPerBulan)}</span></div>
                     <div className="flex justify-between"><span className="text-text-secondary">{t("sumLeft")}</span><span className="font-semibold text-text-primary">{selected ? t("sumLeftUnit", { n: selected.stok }) : t("dash")}</span></div>
-                    <div className="flex justify-between"><span className="text-text-secondary">{t("sumDuration")}</span><span className="font-semibold text-text-primary">{t("sumDurationUnit", { n: durasi })}</span></div>
+                    <div className="flex justify-between"><span className="text-text-secondary">{t("sumDuration")}</span><span className="font-semibold text-text-primary">{t("sumDurationUnit", { n: durasi })} {t("satuan" + satuan.charAt(0).toUpperCase() + satuan.slice(1))}</span></div>
                     <div className="flex justify-between border-t border-border pt-2"><span className="font-bold text-text-primary">{t("sumTotal")}</span><span className="font-bold text-accent">{formatHarga(total)}</span></div>
                 </div>
                 {kos.fasilitas && kos.fasilitas.length > 0 && (

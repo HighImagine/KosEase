@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { BankPembayaran, Pembayaran } from "@/lib/db/types";
+import type { Pembayaran } from "@/lib/db/types";
 import { getPaymentGateway, isMockPayment } from "./index";
 
 export type AppliedPayment = Pembayaran & { kos_nama?: string };
@@ -8,8 +8,9 @@ export type CreatePaymentInput = {
   pemesananId: string;
   userId: string;
   grossAmount: number;
-  method: "va" | "qris";
-  bank?: BankPembayaran;
+  method: "snap";
+  orderId?: string;
+  redirectUrl?: string;
   customer?: { nama?: string | null; email?: string | null; wa?: string | null };
 };
 
@@ -38,13 +39,13 @@ export async function findActivePayment(pemesananId: string): Promise<Pembayaran
 // Buat transaksi gateway lalu simpan barisnya. Tidak ada refund: transaksi
 // yang sudah dibuat tidak bisa dibatalkan dari UI, hanya kedaluwarsa.
 export async function createPayment(input: CreatePaymentInput): Promise<Pembayaran> {
-  const orderId = makeOrderId(input.pemesananId);
+  const orderId = input.orderId ?? makeOrderId(input.pemesananId);
   const gateway = getPaymentGateway();
   const charge = await gateway.charge({
     orderId,
     grossAmount: input.grossAmount,
     method: input.method,
-    bank: input.bank,
+    redirectUrl: input.redirectUrl,
     customer: input.customer,
   });
 
@@ -57,16 +58,16 @@ export async function createPayment(input: CreatePaymentInput): Promise<Pembayar
       order_id: charge.orderId,
       gateway: isMockPayment() ? "mock" : "midtrans",
       metode: charge.metode,
-      bank: charge.bank,
-      va_number: charge.vaNumber,
-      bill_key: charge.billKey,
-      biller_code: charge.billerCode,
-      qr_url: charge.qrUrl,
-      qr_string: charge.qrString,
+      bank: null,
+      va_number: null,
+      bill_key: null,
+      biller_code: null,
+      qr_url: null,
+      qr_string: null,
       gross_amount: input.grossAmount,
       status: "menunggu",
       expires_at: charge.expiresAt,
-      gateway_payload: charge.raw,
+      gateway_payload: { ...charge.raw, transaction_id: charge.transactionId, snap_token: charge.snapToken, redirect_url: charge.redirectUrl },
     })
     .select("*")
     .single();
@@ -78,7 +79,12 @@ export async function createPayment(input: CreatePaymentInput): Promise<Pembayar
 // Sinkronkan status dari gateway (fallback bila webhook terlambat/tidak sampai).
 export async function syncPayment(orderId: string): Promise<Pembayaran | null> {
   const gateway = getPaymentGateway();
-  const remote = await gateway.getStatus(orderId);
+  const admin = createAdminClient();
+  const { data: payRows } = await admin.from("pembayaran").select("gateway_payload").eq("order_id", orderId).limit(1);
+  const pay = payRows?.[0] as { gateway_payload: Record<string, unknown> | null } | undefined;
+  const transactionId =
+    typeof pay?.gateway_payload?.transaction_id === "string" ? pay.gateway_payload.transaction_id : orderId;
+  const remote = await gateway.getStatus(transactionId);
   return applyPaymentStatus(orderId, remote.status, remote.raw);
 }
 
@@ -87,8 +93,10 @@ export async function syncPayment(orderId: string): Promise<Pembayaran | null> {
 export async function expireOverduePayment(payment: Pembayaran): Promise<Pembayaran> {
   if (payment.status !== "menunggu") return payment;
   if (new Date(payment.expires_at).getTime() > Date.now()) return payment;
+  const transactionId =
+    typeof payment.gateway_payload?.transaction_id === "string" ? payment.gateway_payload.transaction_id : payment.order_id;
   try {
-    await getPaymentGateway().expire(payment.order_id);
+    await getPaymentGateway().expire(transactionId);
   } catch {
     // Transaksi mungkin sudah kedaluwarsa di gateway; status lokal tetap ditutup.
   }

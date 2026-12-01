@@ -3,7 +3,6 @@ import { getTranslations } from "next-intl/server";
 import NavbarWrapper from "@/components/NavbarWrapper";
 import { createClient } from "@/lib/supabase/server";
 import { isMockPayment } from "@/lib/payment";
-import { BANK_LABEL } from "@/lib/payment/gateway";
 import { expireOverduePayment } from "@/lib/payment/service";
 import type { Pembayaran } from "@/lib/db/types";
 import { Link } from "@/i18n/navigation";
@@ -67,12 +66,11 @@ export default async function PembayaranDetailPage({ params }: PageProps) {
             orderId={payment.order_id}
             status={payment.status}
             metode={payment.metode}
-            bankLabel={payment.bank ? BANK_LABEL[payment.bank] : null}
-            vaNumber={payment.va_number}
-            billKey={payment.bill_key}
-            billerCode={payment.biller_code}
-            qrUrl={payment.qr_url}
-            qrString={payment.qr_string}
+            redirectUrl={
+              typeof payment.gateway_payload?.redirect_url === "string"
+                ? payment.gateway_payload.redirect_url
+                : null
+            }
             total={payment.gross_amount}
             expiresAt={payment.expires_at}
             paidAt={payment.paid_at}

@@ -298,13 +298,12 @@
     "customPlaceholder": "Write rejection reason..."
   },
   "Pembayaran": {
-    "title": "Choose a Payment Method",
+    "title": "Confirm Payment",
     "subtitle": "Complete payment to secure the room. The owner confirms once funds are received.",
     "payTitle": "Complete Payment",
     "detailTitle": "Payment Details",
     "backToReservasi": "Back to Reservations",
     "notPayable": "This booking can no longer be paid.",
-    "chooseMethod": "Payment method",
     "vaTitle": "Bank Transfer",
     "vaDesc": "Transfer from mobile banking or ATM, verified automatically.",
     "qrisTitle": "QRIS",
@@ -319,8 +318,8 @@
     "summaryMetode": "Method",
     "summaryTotal": "Total",
     "noRefund": "Payments are non-refundable. Make sure the booking is correct before paying.",
-    "create": "Create Payment Code",
-    "creating": "Creating code...",
+    "confirmPay": "Confirm & Pay with Snap",
+    "creating": "Creating payment...",
     "instruction": "Payment Instructions",
     "statusMenunggu": "Awaiting Payment",
     "statusDibayar": "Paid",
@@ -337,6 +336,11 @@
     "mockQris": "Simulated QRIS code (development mode).",
     "qrMissing": "QR code is not available yet. Check the payment status.",
     "qrisAlt": "Payment QRIS code",
+  "snapTitle": "Midtrans Snap",
+  "snapDesc": "Pay instantly via Midtrans's built-in Snap checkout — card, e-wallet, or bank transfer.",
+  "snapSteps": "Click the button below to be redirected to Midtrans Snap. Complete your payment there, then wait for automatic confirmation.",
+  "redirectToSnap": "Pay with Snap",
+  "snapMissing": "Payment instructions are unavailable. Reload the page.",
     "orderId": "Order ID: {id}",
     "timeLeft": "Time left",
     "checkStatus": "Check Payment Status",
@@ -396,7 +400,8 @@
     "verifyOwner": "Verify Kos Owners",
     "verifyPub": "Moderate Kos Listings",
     "pencairan": "Payouts",
-    "fallbackName": "Admin"
+    "fallbackName": "Admin",
+    "roleAdmin": "Admin"
   },
   "SidebarOwner": {
     "home": "Home",
@@ -404,7 +409,8 @@
     "website": "Back to Website",
     "kos": "Manage Kos",
     "kamar": "Manage Rooms",
-    "fallbackName": "Owner"
+    "fallbackName": "Owner",
+    "roleOwner": "Kos Owner"
   },
   "PemilikDashboard": {
     "greeting": "Hi, {name}",

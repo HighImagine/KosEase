@@ -8,7 +8,7 @@ import { isMockPayment } from "@/lib/payment";
 import { findActivePayment } from "@/lib/payment/service";
 import { Link } from "@/i18n/navigation";
 import { IconArrowLeft } from "@tabler/icons-react";
-import MetodePembayaranPicker from "./MetodePembayaranPicker";
+import KonfirmasiPembayaran from "./KonfirmasiPembayaran";
 
 type PageProps = {
   params: Promise<{ locale: string }>;
@@ -83,7 +83,7 @@ export default async function PilihPembayaranPage({ params, searchParams }: Page
         <h1 className="mt-3 font-heading text-xl font-bold text-text-primary">{t("title")}</h1>
         <p className="mt-1 text-xs text-text-secondary">{t("subtitle")}</p>
         <div className="mt-6">
-          <MetodePembayaranPicker
+          <KonfirmasiPembayaran
             pemesananId={booking.id}
             kosNama={kosNama}
             kamarNama={kamarNama}

@@ -2,30 +2,24 @@
 
 import { z } from "zod";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { formLocale, withLocale } from "@/lib/locale";
-import { VA_BANKS } from "@/lib/payment/gateway";
 import { isMockPayment } from "@/lib/payment";
-import { applyPaymentStatus, createPayment, findActivePayment, syncPayment } from "@/lib/payment/service";
-import type { BankPembayaran } from "@/lib/db/types";
+import { applyPaymentStatus, createPayment, findActivePayment, makeOrderId, syncPayment } from "@/lib/payment/service";
 
 type ActionResult = { error?: string; success?: string };
 
 const createSchema = z.object({
   pemesananId: z.string().uuid("Pesanan tidak valid"),
-  metode: z.enum(["va", "qris"]),
-  bank: z.string().optional(),
 });
 
 export async function createPembayaranAction(_prev: unknown, formData: FormData): Promise<ActionResult> {
   const parsed = createSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const locale = formLocale(formData);
-  const { pemesananId, metode } = parsed.data;
-
-  const bank = metode === "va" ? (parsed.data.bank as BankPembayaran | undefined) : undefined;
-  if (metode === "va" && (!bank || !VA_BANKS.includes(bank))) return { error: "Pilih bank terlebih dahulu" };
+  const { pemesananId } = parsed.data;
 
   const supabase = await createClient();
   const {
@@ -52,12 +46,17 @@ export async function createPembayaranAction(_prev: unknown, formData: FormData)
 
   let orderId: string;
   try {
+    const headersList = await headers();
+    const host = headersList.get("host") ?? "localhost:3000";
+    const proto = headersList.get("x-forwarded-proto") ?? "http";
+    const txnOrderId = makeOrderId(booking.id);
     const payment = await createPayment({
       pemesananId: booking.id,
       userId: user.id,
       grossAmount: booking.total_harga,
-      method: metode,
-      bank,
+      method: "snap",
+      orderId: txnOrderId,
+      redirectUrl: `${proto}://${host}/${locale}/pembayaran/${txnOrderId}`,
       customer: { nama: booking.nama_pemesan, email: user.email ?? null, wa: booking.no_wa },
     });
     orderId = payment.order_id;

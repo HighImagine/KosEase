@@ -10,12 +10,14 @@ type Props = {
     userName?: string | null;
     userAvatar?: string | null;
     userEmail?: string | null;
+    userRole?: string | null;
 };
 
-export default function AdminSidebar({ userName, userAvatar, userEmail }: Props) {
+export default function AdminSidebar({ userName, userAvatar, userEmail, userRole }: Props) {
     const pathname = usePathname();
     const t = useTranslations("SidebarAdmin");
     const displayName = userName ?? t("fallbackName");
+    const roleLabel = userRole ? t("roleAdmin") : null;
 
     const MENU = [
         { href: "/dashboard/admin", label: t("home"), icon: IconLayoutDashboard, exact: true },
@@ -81,6 +83,9 @@ export default function AdminSidebar({ userName, userAvatar, userEmail }: Props)
                             </p>
                             {userEmail && (
                                 <p className="truncate text-[10px] text-text-secondary">{userEmail}</p>
+                            )}
+                            {roleLabel && (
+                                <p className="truncate text-[10px] font-semibold text-primary">{roleLabel}</p>
                             )}
                         </div>
                     </Link>

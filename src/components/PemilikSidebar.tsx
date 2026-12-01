@@ -11,6 +11,7 @@ type Props = {
     userName?: string | null;
     userAvatar?: string | null;
     userEmail?: string | null;
+    userRole?: string | null;
     reservasiCount?: number;
 };
 
@@ -22,10 +23,11 @@ type MenuItem = {
     badge?: number;
 };
 
-export default function PemilikSidebar({ userName, userAvatar, userEmail, reservasiCount = 0 }: Props) {
+export default function PemilikSidebar({ userName, userAvatar, userEmail, userRole, reservasiCount = 0 }: Props) {
     const pathname = usePathname();
     const t = useTranslations("SidebarOwner");
     const displayName = userName ?? t("fallbackName");
+    const roleLabel = userRole ? t("roleOwner") : null;
 
     const MENU: MenuItem[] = [
         { href: "/dashboard", label: t("home"), icon: IconLayoutDashboard, exact: true },
@@ -95,6 +97,9 @@ export default function PemilikSidebar({ userName, userAvatar, userEmail, reserv
                             </p>
                             {userEmail && (
                                 <p className="truncate text-[10px] text-text-secondary">{userEmail}</p>
+                            )}
+                            {roleLabel && (
+                                <p className="truncate text-[10px] font-semibold text-primary">{roleLabel}</p>
                             )}
                         </div>
                     </Link>

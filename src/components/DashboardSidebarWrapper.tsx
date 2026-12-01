@@ -35,6 +35,7 @@ export default async function DashboardSidebarUserWrapper() {
         userName={displayName}
         userAvatar={avatarUrl}
         userEmail={user?.email ?? null}
+        userRole={userRole}
       />
     );
   }
@@ -46,6 +47,7 @@ export default async function DashboardSidebarUserWrapper() {
         userName={displayName}
         userAvatar={avatarUrl}
         userEmail={user?.email ?? null}
+        userRole={userRole}
         reservasiCount={reservasiCount}
       />
     );

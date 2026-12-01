@@ -3,8 +3,9 @@
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { IconCheck, IconCopy } from "@tabler/icons-react";
+import { IconCheck } from "@tabler/icons-react";
 import { formatHarga } from "@/lib/format";
+import type { MetodePembayaran } from "@/lib/db/types";
 import { Link } from "@/i18n/navigation";
 import { mockSettlePembayaranAction, syncPembayaranAction } from "../actions";
 
@@ -13,13 +14,8 @@ type FormState = { error?: string; success?: string } | null;
 export type PaymentPanelData = {
   orderId: string;
   status: "menunggu" | "dibayar" | "kedaluwarsa" | "gagal";
-  metode: "bank_transfer" | "echannel" | "permata" | "qris" | null;
-  bankLabel: string | null;
-  vaNumber: string | null;
-  billKey: string | null;
-  billerCode: string | null;
-  qrUrl: string | null;
-  qrString: string | null;
+  metode: MetodePembayaran | null;
+  redirectUrl: string | null;
   total: number;
   expiresAt: string;
   paidAt: string | null;
@@ -45,38 +41,6 @@ function formatDurasi(ms: number): string {
   const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
   const s = String(total % 60).padStart(2, "0");
   return `${h}:${m}:${s}`;
-}
-
-function CopyRow({ label, value }: { label: string; value: string }) {
-  const t = useTranslations("Pembayaran");
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  return (
-    <div className="rounded-xl border border-border bg-background px-4 py-3">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-text-secondary">{label}</p>
-      <div className="mt-1 flex items-center justify-between gap-3">
-        <p className="break-all font-mono text-lg font-bold tracking-wide text-text-primary">{value}</p>
-        <button
-          type="button"
-          onClick={copy}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-primary/30 bg-primary-light px-2.5 py-1.5 text-[10px] font-semibold text-primary hover:bg-primary hover:text-white"
-        >
-          {copied ? <IconCheck size={13} /> : <IconCopy size={13} />}
-          {copied ? t("copied") : t("copy")}
-        </button>
-      </div>
-    </div>
-  );
 }
 
 function Countdown({ expiresAt }: { expiresAt: string }) {
@@ -142,35 +106,21 @@ export default function PaymentPanel(props: PaymentPanelData) {
             </div>
 
             <div className="mt-4 space-y-3">
-              {props.metode === "qris" ? (
+              {props.metode === "snap" ? (
                 <>
-                  <div className="flex justify-center rounded-xl border border-border bg-background p-4">
-                    {props.qrUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={props.qrUrl} alt={t("qrisAlt")} className="h-52 w-52 object-contain" />
-                    ) : props.qrString ? (
-                      <div className="w-full text-center">
-                        <p className="break-all rounded-lg bg-surface px-3 py-6 font-mono text-xs text-text-primary">{props.qrString}</p>
-                        <p className="mt-2 text-[10px] text-text-secondary">{t("mockQris")}</p>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-text-secondary">{t("qrMissing")}</p>
-                    )}
-                  </div>
-                  <p className="text-xs leading-relaxed text-text-secondary">{t("qrisSteps")}</p>
+                  <p className="text-xs leading-relaxed text-text-secondary">{t("snapSteps")}</p>
+                  {props.redirectUrl ? (
+                    <a
+                      href={props.redirectUrl}
+                      className="block w-full rounded-lg bg-accent py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-orange-600"
+                    >
+                      {t("redirectToSnap")}
+                    </a>
+                  ) : (
+                    <p className="text-xs text-text-secondary">{t("snapMissing")}</p>
+                  )}
                 </>
-              ) : props.bankLabel === "Mandiri" ? (
-                <>
-                  <CopyRow label={t("billerCode")} value={props.billerCode ?? "-"} />
-                  <CopyRow label={t("billKey")} value={props.billKey ?? "-"} />
-                  <p className="text-xs leading-relaxed text-text-secondary">{t("mandiriSteps", { amount: formatHarga(props.total) })}</p>
-                </>
-              ) : (
-                <>
-                  <CopyRow label={t("vaNumber", { bank: props.bankLabel ?? "" })} value={props.vaNumber ?? "-"} />
-                  <p className="text-xs leading-relaxed text-text-secondary">{t("vaSteps", { amount: formatHarga(props.total) })}</p>
-                </>
-              )}
+              ) : null}
             </div>
 
             <p className="mt-4 text-[10px] text-text-secondary">{t("orderId", { id: props.orderId })}</p>
@@ -218,7 +168,7 @@ export default function PaymentPanel(props: PaymentPanelData) {
           <div className="flex justify-between gap-3">
             <span className="text-text-secondary">{t("summaryMetode")}</span>
             <span className="text-right font-semibold text-text-primary">
-              {props.metode === "qris" ? "QRIS" : props.bankLabel ?? "-"}
+              {props.metode === "snap" ? t("snapTitle") : "-"}
             </span>
           </div>
           <div className="flex justify-between border-t border-border pt-2">

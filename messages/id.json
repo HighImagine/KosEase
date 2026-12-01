@@ -298,13 +298,12 @@
     "customPlaceholder": "Tulis alasan penolakan..."
   },
   "Pembayaran": {
-    "title": "Pilih Metode Pembayaran",
+    "title": "Konfirmasi Pembayaran",
     "subtitle": "Selesaikan pembayaran untuk mengunci kamar. Pemilik mengonfirmasi setelah dana diterima.",
     "payTitle": "Selesaikan Pembayaran",
     "detailTitle": "Detail Pembayaran",
     "backToReservasi": "Kembali ke Reservasi",
     "notPayable": "Pesanan ini tidak dapat dibayar lagi.",
-    "chooseMethod": "Metode pembayaran",
     "vaTitle": "Bank Transfer",
     "vaDesc": "Transfer dari m-banking atau ATM, verifikasi otomatis.",
     "qrisTitle": "QRIS",
@@ -319,8 +318,8 @@
     "summaryMetode": "Metode",
     "summaryTotal": "Total",
     "noRefund": "Pembayaran tidak dapat dikembalikan (non-refundable). Pastikan pesanan sudah benar sebelum membayar.",
-    "create": "Buat Kode Pembayaran",
-    "creating": "Membuat kode...",
+    "confirmPay": "Konfirmasi & Bayar dengan Snap",
+    "creating": "Membuat pembayaran...",
     "instruction": "Instruksi Pembayaran",
     "statusMenunggu": "Menunggu Pembayaran",
     "statusDibayar": "Lunas",
@@ -337,6 +336,11 @@
     "mockQris": "Kode QRIS simulasi (mode pengembangan).",
     "qrMissing": "Kode QR belum tersedia. Periksa status pembayaran.",
     "qrisAlt": "Kode QRIS pembayaran",
+  "snapTitle": "Midtrans Snap",
+  "snapDesc": "Bayar sekarang melalui pembayaran bawaan Midtrans (Snap) — kartu, e-wallet, atau transfer.",
+  "snapSteps": "Klik tombol di bawah untuk diarahkan ke Midtrans Snap. Selesaikan pembayaran di halaman Snap, lalu tunggu konfirmasi otomatis.",
+  "redirectToSnap": "Bayar dengan Snap",
+  "snapMissing": "Instruksi pembayaran tidak tersedia. Coba muat ulang halaman.",
     "orderId": "Order ID: {id}",
     "timeLeft": "Sisa waktu",
     "checkStatus": "Cek Status Pembayaran",
@@ -396,7 +400,8 @@
     "verifyOwner": "Verifikasi Pemilik Kos",
     "verifyPub": "Moderasi Publikasi Kos",
     "pencairan": "Pencairan Dana",
-    "fallbackName": "Admin"
+    "fallbackName": "Admin",
+    "roleAdmin": "Admin"
   },
   "SidebarOwner": {
     "home": "Beranda",
@@ -404,7 +409,8 @@
     "website": "Kembali ke Website",
     "kos": "Kelola Kos",
     "kamar": "Kelola Kamar",
-    "fallbackName": "Pemilik"
+    "fallbackName": "Pemilik",
+    "roleOwner": "Pemilik Kos"
   },
   "PemilikDashboard": {
     "greeting": "Halo, {name}",

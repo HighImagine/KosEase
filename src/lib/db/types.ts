@@ -7,9 +7,9 @@ export type StatusPublikasi = "draft" | "tayang";
 export type Ketersediaan = "Tersedia" | "Penuh";
 export type StatusPenarikan = "menunggu" | "disetujui" | "ditolak";
 
-// Pembayaran pesanan lewat Midtrans (VA/QRIS). Tanpa refund — keputusan proyek.
-export type MetodePembayaran = "bank_transfer" | "echannel" | "permata" | "qris";
-export type BankPembayaran = "bca" | "bni" | "bri" | "mandiri" | "permata" | "cimb";
+// Pembayaran pesanan lewat Midtrans Snap. Tanpa refund — keputusan proyek.
+export type MetodePembayaran = "snap";
+export type BankPembayaran = "bca" | "bni" | "bri";
 export type StatusPembayaran = "menunggu" | "dibayar" | "kedaluwarsa" | "gagal";
 export type StatusPencairan = "ditahan" | "dicairkan";
 

@@ -1,11 +1,10 @@
-// Midtrans Core API (Virtual Account + QRIS).
+// Midtrans Snap (built-in checkout).
 // Tidak ada refund: keputusan proyek. Jangan tambahkan panggilan refund di sini.
 import { createHash } from "node:crypto";
-import type { BankPembayaran } from "@/lib/db/types";
-import { mapGatewayStatus, type ChargeInput, type ChargeResult, type GatewayStatus, type PaymentGateway } from "./gateway";
+import { mapGatewayStatus, SNAP_CHECKOUT_BASE, type ChargeInput, type ChargeResult, type GatewayStatus, type PaymentGateway } from "./gateway";
 
 const isProduction = process.env.MIDTRANS_IS_PRODUCTION === "true";
-const BASE = isProduction ? "https://api.midtrans.com" : "https://api.sandbox.midtrans.com";
+const BASE = isProduction ? "https://app.midtrans.com" : "https://app.sandbox.midtrans.com";
 
 function authHeader(): string {
   const key = process.env.MIDTRANS_SERVER_KEY;
@@ -37,23 +36,8 @@ function expiry() {
   return { expiry_duration: 24, unit: "hour" as const };
 }
 
-function bankPayload(bank: BankPembayaran) {
-  if (bank === "mandiri") {
-    return {
-      payment_type: "echannel",
-      echannel: { bill_info1: "Pembayaran KosEase", bill_info2: "Sewa kamar kos" },
-    };
-  }
-  if (bank === "permata") {
-    return { payment_type: "permata" };
-  }
-  return { payment_type: "bank_transfer", bank_transfer: { bank } };
-}
-
 export const midtransGateway: PaymentGateway = {
   async charge(input: ChargeInput): Promise<ChargeResult> {
-    if (input.method === "va" && !input.bank) throw new Error("Pilih bank terlebih dahulu");
-
     const body: Record<string, unknown> = {
       transaction_details: { order_id: input.orderId, gross_amount: input.grossAmount },
       custom_expiry: expiry(),
@@ -65,6 +49,7 @@ export const midtransGateway: PaymentGateway = {
           name: "Sewa kamar kos",
         },
       ],
+      payment_type: "snap",
       ...(input.customer
         ? {
             customer_details: {
@@ -74,34 +59,32 @@ export const midtransGateway: PaymentGateway = {
             },
           }
         : {}),
-      ...(input.method === "qris"
-        ? { payment_type: "qris" }
-        : bankPayload(input.bank as BankPembayaran)),
+      ...(input.redirectUrl ? { callbacks: { finish: input.redirectUrl } } : {}),
     };
 
-    const json = await request("/v2/charge", { method: "POST", body: JSON.stringify(body) });
-    const vaNumbers = json.va_numbers as { bank: string; va_number: string }[] | undefined;
-    const actions = json.actions as { name: string; url: string }[] | undefined;
-    const qr = actions?.find((a) => a.name === "generate-qr-code")?.url ?? null;
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const json = await request("/snap/v1/transactions", { method: "POST", body: JSON.stringify(body) });
+    const transactionId = typeof json.transaction_id === "string" ? json.transaction_id : "";
+    const snapToken = typeof json.snap_token === "string" ? json.snap_token : "";
+    const clientKey = process.env.MIDTRANS_CLIENT_KEY;
+    const redirectUrl =
+      snapToken && input.redirectUrl
+        ? `${SNAP_CHECKOUT_BASE}?client_key=${clientKey}&snap_token=${snapToken}`
+        : null;
 
     return {
       orderId: input.orderId,
-      metode: (json.payment_type as ChargeResult["metode"]) ?? (input.method === "qris" ? "qris" : "bank_transfer"),
-      bank: input.method === "qris" ? null : (input.bank as BankPembayaran),
-      vaNumber: vaNumbers?.[0]?.va_number ?? (json.permata_va_number as string | undefined) ?? null,
-      billKey: (json.bill_key as string | undefined) ?? null,
-      billerCode: (json.biller_code as string | undefined) ?? null,
-      qrUrl: qr,
-      qrString: (json.qr_string as string | undefined) ?? null,
-      expiresAt,
+      metode: "snap",
+      transactionId,
+      snapToken,
+      redirectUrl,
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       mock: false,
       raw: json,
     };
   },
 
   async getStatus(orderId: string): Promise<GatewayStatus> {
-    const json = await request(`/v2/${encodeURIComponent(orderId)}/status`, { method: "GET" });
+    const json = await request(`/snap/v1/transactions/${encodeURIComponent(orderId)}`, { method: "GET" });
     return {
       orderId,
       status: mapGatewayStatus(String(json.transaction_status ?? "")),
@@ -110,7 +93,7 @@ export const midtransGateway: PaymentGateway = {
   },
 
   async expire(orderId: string): Promise<void> {
-    await request(`/v2/${encodeURIComponent(orderId)}/expire`, { method: "POST" });
+    await request(`/snap/v1/transactions/${encodeURIComponent(orderId)}/expire`, { method: "POST" });
   },
 };
 

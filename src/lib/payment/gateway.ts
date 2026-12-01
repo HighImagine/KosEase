@@ -1,22 +1,19 @@
-import type { BankPembayaran, MetodePembayaran } from "@/lib/db/types";
+import type { MetodePembayaran } from "@/lib/db/types";
 
 export type ChargeInput = {
   orderId: string;
   grossAmount: number;
-  method: "va" | "qris";
-  bank?: BankPembayaran;
+  method: "snap";
+  redirectUrl?: string;
   customer?: { nama?: string | null; email?: string | null; wa?: string | null };
 };
 
 export type ChargeResult = {
   orderId: string;
   metode: MetodePembayaran;
-  bank: BankPembayaran | null;
-  vaNumber: string | null;
-  billKey: string | null;
-  billerCode: string | null;
-  qrUrl: string | null;
-  qrString: string | null;
+  transactionId: string;
+  snapToken: string;
+  redirectUrl: string | null;
   expiresAt: string;
   mock: boolean;
   raw: Record<string, unknown>;
@@ -34,16 +31,7 @@ export interface PaymentGateway {
   expire(orderId: string): Promise<void>;
 }
 
-export const VA_BANKS: BankPembayaran[] = ["bca", "bni", "bri", "mandiri", "permata", "cimb"];
-
-export const BANK_LABEL: Record<BankPembayaran, string> = {
-  bca: "BCA",
-  bni: "BNI",
-  bri: "BRI",
-  mandiri: "Mandiri",
-  permata: "Permata",
-  cimb: "CIMB Niaga",
-};
+export const SNAP_CHECKOUT_BASE = "https://app.midtrans.com/snap/v1/checkout";
 
 // Status mentah Midtrans -> status internal.
 export function mapGatewayStatus(raw: string): GatewayStatus["status"] {

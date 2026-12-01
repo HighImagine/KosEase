@@ -71,6 +71,10 @@ export default async function PembayaranDetailPage({ params }: PageProps) {
                 ? payment.gateway_payload.redirect_url
                 : null
             }
+            snapToken={
+              typeof payment.gateway_payload?.snap_token === "string" ? payment.gateway_payload.snap_token : null
+            }
+            clientKey={process.env.MIDTRANS_CLIENT_KEY ?? ""}
             total={payment.gross_amount}
             expiresAt={payment.expires_at}
             paidAt={payment.paid_at}

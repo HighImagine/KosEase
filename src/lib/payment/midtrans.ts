@@ -9,7 +9,7 @@ const BASE = isProduction ? "https://app.midtrans.com" : "https://app.sandbox.mi
 function authHeader(): string {
   const key = process.env.MIDTRANS_SERVER_KEY;
   if (!key) throw new Error("MIDTRANS_SERVER_KEY belum diisi");
-  return `Basic ${Buffer.from(`${key}:${key}`).toString("base64")}`;
+  return `Basic ${Buffer.from(`${key}:`).toString("base64")}`;
 }
 
 async function request(path: string, init?: RequestInit): Promise<Record<string, unknown>> {
@@ -49,7 +49,6 @@ export const midtransGateway: PaymentGateway = {
           name: "Sewa kamar kos",
         },
       ],
-      payment_type: "snap",
       ...(input.customer
         ? {
             customer_details: {
@@ -64,12 +63,9 @@ export const midtransGateway: PaymentGateway = {
 
     const json = await request("/snap/v1/transactions", { method: "POST", body: JSON.stringify(body) });
     const transactionId = typeof json.transaction_id === "string" ? json.transaction_id : "";
-    const snapToken = typeof json.snap_token === "string" ? json.snap_token : "";
-    const clientKey = process.env.MIDTRANS_CLIENT_KEY;
-    const redirectUrl =
-      snapToken && input.redirectUrl
-        ? `${SNAP_CHECKOUT_BASE}?client_key=${clientKey}&snap_token=${snapToken}`
-        : null;
+    const snapToken = typeof json.token === "string" ? json.token : "";
+    const redirectUrl = typeof json.redirect_url === "string" ? json.redirect_url : null;
+
 
     return {
       orderId: input.orderId,

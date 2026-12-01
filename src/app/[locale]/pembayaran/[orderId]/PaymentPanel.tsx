@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { IconCheck } from "@tabler/icons-react";
 import { formatHarga } from "@/lib/format";
 import type { MetodePembayaran } from "@/lib/db/types";
 import { Link } from "@/i18n/navigation";
-import { mockSettlePembayaranAction, syncPembayaranAction } from "../actions";
+import { mockSettlePembayaranAction } from "../actions";
 
 type FormState = { error?: string; success?: string } | null;
 
@@ -16,6 +16,8 @@ export type PaymentPanelData = {
   status: "menunggu" | "dibayar" | "kedaluwarsa" | "gagal";
   metode: MetodePembayaran | null;
   redirectUrl: string | null;
+  snapToken: string | null;
+  clientKey: string;
   total: number;
   expiresAt: string;
   paidAt: string | null;
@@ -30,6 +32,7 @@ const statusStyle: Record<PaymentPanelData["status"], string> = {
   kedaluwarsa: "bg-gray-300 text-gray-700",
   gagal: "bg-error text-white",
 };
+
 
 function sisaWaktu(iso: string): number {
   return Math.max(0, new Date(iso).getTime() - Date.now());
@@ -46,19 +49,18 @@ function formatDurasi(ms: number): string {
 function Countdown({ expiresAt }: { expiresAt: string }) {
   const t = useTranslations("Pembayaran");
   const router = useRouter();
-  const [remaining, setRemaining] = useState(() => sisaWaktu(expiresAt));
+  const [remaining, setRemaining] = useState<number | null>(null);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      const next = sisaWaktu(expiresAt);
-      setRemaining(next);
-      if (next <= 0) window.clearInterval(timer);
-    }, 1000);
+    const update = () => setRemaining(sisaWaktu(expiresAt));
+    update();
+    const timer = window.setInterval(update, 1000);
     return () => window.clearInterval(timer);
   }, [expiresAt]);
 
   // Server menutup transaksi yang lewat batas waktu saat halaman dibuka.
   useEffect(() => {
+    if (remaining === null) return;
     if (remaining > 0) return;
     const refresh = window.setTimeout(() => router.refresh(), 1500);
     return () => window.clearTimeout(refresh);
@@ -67,7 +69,7 @@ function Countdown({ expiresAt }: { expiresAt: string }) {
   return (
     <div className="rounded-xl bg-background px-4 py-3 text-center">
       <p className="text-[10px] font-semibold uppercase tracking-wide text-text-secondary">{t("timeLeft")}</p>
-      <p className="mt-1 font-mono text-2xl font-bold text-text-primary">{formatDurasi(remaining)}</p>
+      <p className="mt-1 font-mono text-2xl font-bold text-text-primary">{remaining === null ? "00:00:00" : formatDurasi(remaining)}</p>
     </div>
   );
 }
@@ -76,8 +78,9 @@ export default function PaymentPanel(props: PaymentPanelData) {
   const t = useTranslations("Pembayaran");
   const locale = useLocale();
   const router = useRouter();
-  const [syncState, syncAction, syncPending] = useActionState(syncPembayaranAction as never, null as FormState);
   const [mockState, mockAction, mockPending] = useActionState(mockSettlePembayaranAction as never, null as FormState);
+  const clientKey = props.clientKey || process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || "";
+
 
   // Webhook memperbarui DB langsung; polling ringan menjaga UI tetap segar.
   useEffect(() => {
@@ -85,6 +88,54 @@ export default function PaymentPanel(props: PaymentPanelData) {
     const timer = window.setInterval(() => router.refresh(), 20000);
     return () => window.clearInterval(timer);
   }, [props.status, router]);
+
+  const snapOpenedRef = useRef(false);
+  useEffect(() => {
+    if (props.status !== "menunggu" || props.isMock) return;
+    const token = props.snapToken ?? "";
+    // Gunakan `clientKey` (bukan `props.clientKey`)
+    if (!token || !clientKey || snapOpenedRef.current) return;
+
+    const w = window as unknown as {
+      snap?: { pay?: (token: string, args?: Record<string, unknown>) => void };
+    };
+
+     const openSnap = () => {
+      if (snapOpenedRef.current) return;
+      snapOpenedRef.current = true;
+      w.snap?.pay?.(token, {
+        onSuccess: () => router.refresh(),
+        onPending: () => router.refresh(),
+        onError: (e: unknown) => console.error("Midtrans Snap gagal", e),
+        onClose: () => {},
+      });
+    };
+
+    if (typeof w.snap?.pay === "function") {
+      openSnap();
+      return;
+    }
+
+    // Gunakan `clientKey` di sini juga
+    const scriptUrl = clientKey.startsWith("SB-")
+      ? "https://app.sandbox.midtrans.com/snap/snap.js"
+      : "https://app.midtrans.com/snap/snap.js";
+
+    const existing = document.querySelector(`script[src="${scriptUrl}"]`);
+    if (existing) {
+      existing.addEventListener("load", openSnap);
+      return () => existing.removeEventListener("load", openSnap);
+    }
+
+    const script = document.createElement("script");
+    script.src = scriptUrl;
+    script.async = true;
+    script.setAttribute("data-client-key", clientKey); // Gunakan `clientKey`
+    script.addEventListener("load", openSnap);
+    document.head.appendChild(script);
+
+    return () => script.removeEventListener("load", openSnap);
+  }, [props.status, props.snapToken, props.isMock, clientKey, router]);
 
   const statusLabel =
     props.status === "menunggu"
@@ -94,6 +145,29 @@ export default function PaymentPanel(props: PaymentPanelData) {
         : props.status === "kedaluwarsa"
           ? t("statusKedaluwarsa")
           : t("statusGagal");
+
+     const handleOpenSnap = () => {
+    const token = props.snapToken ?? "";
+    if (!token) return;
+
+    const w = window as unknown as {
+      snap?: { pay?: (token: string, args?: Record<string, unknown>) => void };
+    };
+
+    if (typeof w.snap?.pay === "function") {
+      w.snap.pay(token, {
+        onSuccess: () => router.refresh(),
+        onPending: () => router.refresh(),
+        onError: (e: unknown) => console.error("Midtrans Snap gagal", e),
+        onClose: () => {},
+      });
+    } else if (props.redirectUrl) {
+      // Fallback hanya jika skrip snap.js benar-benar terblokir browser
+      window.location.href = props.redirectUrl;
+    }
+  };
+
+
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
@@ -109,13 +183,14 @@ export default function PaymentPanel(props: PaymentPanelData) {
               {props.metode === "snap" ? (
                 <>
                   <p className="text-xs leading-relaxed text-text-secondary">{t("snapSteps")}</p>
-                  {props.redirectUrl ? (
-                    <a
-                      href={props.redirectUrl}
+                  {props.snapToken || props.redirectUrl ? (
+                    <button
+                      type="button"
+                      onClick={handleOpenSnap}
                       className="block w-full rounded-lg bg-accent py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-orange-600"
                     >
                       {t("redirectToSnap")}
-                    </a>
+                    </button>
                   ) : (
                     <p className="text-xs text-text-secondary">{t("snapMissing")}</p>
                   )}
@@ -134,7 +209,7 @@ export default function PaymentPanel(props: PaymentPanelData) {
             </p>
             <h2 className="mt-3 font-heading text-base font-bold text-text-primary">{t("paidTitle")}</h2>
             <p className="mt-1 text-xs text-text-secondary">{t("paidDesc")}</p>
-            {props.paidAt && <p className="mt-2 text-[10px] text-text-secondary">{t("paidAt", { date: new Date(props.paidAt).toLocaleString() })}</p>}
+            {props.paidAt && <p suppressHydrationWarning className="mt-2 text-[10px] text-text-secondary">{t("paidAt", { date: new Date(props.paidAt).toLocaleString() })}</p>}
             <Link href="/dashboard/reservasi" className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-dark">
               {t("seeReservation")}
             </Link>
@@ -180,22 +255,6 @@ export default function PaymentPanel(props: PaymentPanelData) {
         {props.status === "menunggu" && (
           <>
             <Countdown expiresAt={props.expiresAt} />
-            <form action={syncAction}>
-              <input type="hidden" name="orderId" value={props.orderId} />
-              <input type="hidden" name="locale" value={locale} />
-              <button
-                type="submit"
-                disabled={syncPending}
-                className="w-full rounded-lg border border-primary px-4 py-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white disabled:opacity-50"
-              >
-                {syncPending ? t("checking") : t("checkStatus")}
-              </button>
-            </form>
-            {(syncState?.error || syncState?.success) && (
-              <p className={`text-[10px] ${syncState?.error ? "text-error" : "text-success"}`}>
-                {syncState?.error ?? syncState?.success}
-              </p>
-            )}
             {props.isMock && (
               <form action={mockAction} className="border-t border-dashed border-warning pt-3">
                 <input type="hidden" name="orderId" value={props.orderId} />

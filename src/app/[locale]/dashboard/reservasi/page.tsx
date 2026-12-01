@@ -86,13 +86,6 @@ export default async function ReservasiPage() {
                       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                         {p.pembayaran?.status === "dibayar" ? (
                           <span className="text-[10px] text-text-secondary">{t("awaitingOwner")}</span>
-                        ) : p.pembayaran?.status === "menunggu" ? (
-                          <Link
-                            href={`/pembayaran/${p.pembayaran.order_id}`}
-                            className="rounded-lg bg-accent px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-orange-600"
-                          >
-                            {t("continuePayment")}
-                          </Link>
                         ) : (
                           <Link
                             href={`/pembayaran?pemesanan=${p.id}`}

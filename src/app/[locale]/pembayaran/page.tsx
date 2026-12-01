@@ -50,7 +50,14 @@ export default async function PilihPembayaranPage({ params, searchParams }: Page
   const latest = latestRows?.[0] as { order_id: string } | undefined;
   if (latest) redirect(withLocale(`/pembayaran/${latest.order_id}`, locale));
 
-  if (booking.status !== "menunggu") {
+  const [{ data: kosRows }, { data: kamarRows }] = await Promise.all([
+    supabase.from("kos").select("nama").eq("id_kos", booking.kos_id).limit(1),
+    supabase.from("kamar").select("nama").eq("id", booking.kamar_id).limit(1),
+  ]);
+  const kosNama = (kosRows?.[0] as { nama?: string } | undefined)?.nama ?? "Kos";
+  const kamarNama = (kamarRows?.[0] as { nama?: string } | undefined)?.nama ?? "Kamar";
+
+  if (booking.status === "dibayar" || booking.status === "dikonfirmasi") {
     return (
       <main className="min-h-screen bg-background">
         <NavbarWrapper />
@@ -65,12 +72,26 @@ export default async function PilihPembayaranPage({ params, searchParams }: Page
     );
   }
 
-  const [{ data: kosRows }, { data: kamarRows }] = await Promise.all([
-    supabase.from("kos").select("nama").eq("id_kos", booking.kos_id).limit(1),
-    supabase.from("kamar").select("nama").eq("id", booking.kamar_id).limit(1),
-  ]);
-  const kosNama = (kosRows?.[0] as { nama?: string } | undefined)?.nama ?? "Kos";
-  const kamarNama = (kamarRows?.[0] as { nama?: string } | undefined)?.nama ?? "Kamar";
+  // Booking dibatalkan (karena kadaluwarsa): tampilkan form pembayaran baru
+  // agar bisa bayar ulang tanpa memesan dari nol.
+  if (booking.status === "dibatalkan") {
+    return (
+      <main className="min-h-screen bg-background">
+        <NavbarWrapper />
+        <div className="mx-auto max-w-xl px-6 py-16 text-center">
+          <KonfirmasiPembayaran
+            pemesananId={booking.id}
+            kosNama={kosNama}
+            kamarNama={kamarNama}
+            total={booking.total_harga}
+            mock={isMockPayment()}
+            retry
+          />
+        </div>
+        <Footer />
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-background">

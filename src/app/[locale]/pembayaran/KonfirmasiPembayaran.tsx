@@ -13,9 +13,10 @@ type Props = {
   kamarNama: string;
   total: number;
   mock: boolean;
+  retry?: boolean;
 };
 
-export default function KonfirmasiPembayaran({ pemesananId, kosNama, kamarNama, total, mock }: Props) {
+export default function KonfirmasiPembayaran({ pemesananId, kosNama, kamarNama, total, mock, retry }: Props) {
   const t = useTranslations("Pembayaran");
   const locale = useLocale();
   const [state, formAction, pending] = useActionState(createPembayaranAction as never, null as FormState);
@@ -60,7 +61,7 @@ export default function KonfirmasiPembayaran({ pemesananId, kosNama, kamarNama, 
           disabled={pending}
           className="w-full rounded-lg bg-accent py-3 text-sm font-semibold text-white transition-colors hover:bg-orange-600 disabled:opacity-50"
         >
-          {pending ? t("creating") : t("confirmPay")}
+          {pending ? t("creating") : retry ? t("bayarUlang") : t("confirmPay")}
         </button>
       </aside>
     </form>

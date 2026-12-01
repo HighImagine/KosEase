@@ -7,7 +7,7 @@ import { IconCheck } from "@tabler/icons-react";
 import { formatHarga } from "@/lib/format";
 import type { MetodePembayaran } from "@/lib/db/types";
 import { Link } from "@/i18n/navigation";
-import { mockSettlePembayaranAction } from "../actions";
+import { mockSettlePembayaranAction, ulangPembayaranAction } from "../actions";
 
 type FormState = { error?: string; success?: string } | null;
 
@@ -79,6 +79,7 @@ export default function PaymentPanel(props: PaymentPanelData) {
   const locale = useLocale();
   const router = useRouter();
   const [mockState, mockAction, mockPending] = useActionState(mockSettlePembayaranAction as never, null as FormState);
+  const [ulangState, ulangAction, ulangPending] = useActionState(ulangPembayaranAction as never, null as FormState);
   const clientKey = props.clientKey || process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || "";
 
 
@@ -184,15 +185,35 @@ export default function PaymentPanel(props: PaymentPanelData) {
                 <>
                   <p className="text-xs leading-relaxed text-text-secondary">{t("snapSteps")}</p>
                   {props.snapToken || props.redirectUrl ? (
-                    <button
-                      type="button"
-                      onClick={handleOpenSnap}
-                      className="block w-full rounded-lg bg-accent py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-orange-600"
-                    >
-                      {t("redirectToSnap")}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleOpenSnap}
+                        className="block w-full rounded-lg bg-accent py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-orange-600"
+                      >
+                        {t("redirectToSnap")}
+                      </button>
+                      <button
+                        type="submit"
+                        form="ulang-pembayaran-form"
+                        disabled={ulangPending}
+                        className="block w-full mt-2 rounded-lg border border-border bg-surface py-3 text-center text-sm font-semibold text-text-primary hover:bg-muted disabled:opacity-50"
+                      >
+                        {ulangPending ? "..." : t("bayarUlang")}
+                      </button>
+                    </>
                   ) : (
-                    <p className="text-xs text-text-secondary">{t("snapMissing")}</p>
+                    <>
+                      <p className="text-xs text-text-secondary">{t("snapMissing")}</p>
+                      <button
+                        type="submit"
+                        form="ulang-pembayaran-form"
+                        disabled={ulangPending}
+                        className="mt-2 block w-full rounded-lg border border-border bg-surface py-3 text-center text-sm font-semibold text-text-primary hover:bg-muted disabled:opacity-50"
+                      >
+                        {ulangPending ? "..." : t("bayarUlang")}
+                      </button>
+                    </>
                   )}
                 </>
               ) : null}
@@ -222,9 +243,17 @@ export default function PaymentPanel(props: PaymentPanelData) {
               {props.status === "kedaluwarsa" ? t("expiredTitle") : t("failedTitle")}
             </h2>
             <p className="mt-1 text-xs text-text-secondary">{t("expiredDesc")}</p>
-            <Link href="/cari-kos" className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-dark">
+            <Link href="/cari-kos" className="mt-2 inline-block rounded-lg bg-primary px-5 py-2.5 text-xs font-semibold text-white hover:bg-primary-dark">
               {t("rebook")}
             </Link>
+            <button
+              type="submit"
+              form="ulang-pembayaran-form"
+              disabled={ulangPending}
+              className="mt-2 inline-block rounded-lg border border-border bg-surface px-5 py-2.5 text-xs font-semibold text-text-primary hover:bg-muted disabled:opacity-50"
+            >
+              {ulangPending ? "..." : t("bayarUlang")}
+            </button>
           </section>
         )}
       </div>
@@ -274,6 +303,11 @@ export default function PaymentPanel(props: PaymentPanelData) {
 
         <p className="text-[10px] leading-relaxed text-text-secondary">{t("noRefund")}</p>
       </aside>
+            <form id="ulang-pembayaran-form" action={ulangAction} style={{ display: "none" }}>
+              <input type="hidden" name="orderId" value={props.orderId} />
+              <input type="hidden" name="locale" value={locale} />
+            </form>
     </div>
+
   );
 }

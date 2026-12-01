@@ -359,7 +359,8 @@
     "successDesc": "We have received your funds and the booking is automatically confirmed. Awaiting the rental period to begin.",
     "verifyingTitle": "Verifying Payment",
     "verifyingDesc": "We are confirming your payment. This page will update automatically.",
-    "backToDetail": "Back to Payment Details"
+    "backToDetail": "Back to Payment Details",
+    "bayarUlang": "Pay Again"
   },
   "AdminPencairan": {
     "title": "Payouts",

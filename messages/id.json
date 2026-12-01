@@ -359,7 +359,8 @@
     "successDesc": "Dana sudah kami terima dan pesanan otomatis terkonfirmasi. Menunggu masa sewa dimulai.",
     "verifyingTitle": "Memverifikasi Pembayaran",
     "verifyingDesc": "Kami sedang memastikan pembayaran Anda. Halaman ini akan diperbarui otomatis.",
-    "backToDetail": "Kembali ke Detail Pembayaran"
+    "backToDetail": "Kembali ke Detail Pembayaran",
+    "bayarUlang": "Bayar Ulang"
   },
   "AdminPencairan": {
     "title": "Pencairan Dana",

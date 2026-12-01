@@ -585,7 +585,13 @@
     "descPh": "Ceritakan keunggulan kos...",
     "create": "Buat Kos",
     "save": "Simpan Perubahan",
-    "saving": "Menyimpan..."
+    "saving": "Menyimpan...",
+    "fotoTitle": "Foto Kos",
+    "fotoDesc": "Upload 1 foto sampul dan 2 foto sisi. Foto pertama menjadi sampul kos di pencarian.",
+    "chooseFoto": "Pilih Foto",
+    "changeFoto": "Ganti Foto",
+    "fotoAda": "Sudah ada",
+    "fotoGanti": "Ganti foto"
   },
   "KelolaKosDetail": {
     "dataTitle": "Data Kos",
@@ -605,6 +611,8 @@
     "aturanDesc": "Centang aturan yang berlaku di kos ini."
   },
   "AturanKos": {
+    "title": "Aturan Kos",
+    "desc": "Pilih aturan yang berlaku di kos ini.",
     "belum_menikah": "Menerima penghuni belum menikah",
     "belum_menikah_laki": "Menerima penghuni laki-laki belum menikah",
     "belum_menikah_perempuan": "Menerima penghuni perempuan belum menikah",
@@ -630,13 +638,18 @@
     "name": "Nama Kamar",
     "namePh": "Majapahit",
     "size": "Ukuran",
-    "sizePh": "3 × 4 m",
+    "sizePh": "5",
+    "sizeLebar": "Lebar",
+    "sizePanjang": "Panjang",
+    "sizeTinggi": "Tinggi",
+    "sizeSatuan": "Ukuran kamar: {ukuran}",
     "price": "Harga / Bulan (Rp)",
     "pricePh": "800000",
     "stock": "Stok",
     "stockPh": "2",
     "desc": "Deskripsi",
     "descPh": "Kamar nyaman untuk 1-2 orang...",
+    "fasilitas": "Fasilitas kos",
     "saveKamar": "Simpan Kamar",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -647,6 +660,8 @@
     "chooseKos": "Kos"
   },
   "GaleriManager": {
+    "title": "Foto Galeri",
+    "desc": "Upload foto tampak depan dan bangunan kos.",
     "photo": "Foto (JPG/PNG/WebP, maks 2MB)",
     "caption": "Caption (opsional)",
     "captionPh": "Tampak depan kos",

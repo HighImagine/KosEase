@@ -89,6 +89,57 @@ const kosSchema = z.object({
   deskripsi: z.string().max(2000, "Deskripsi maksimal 2000 karakter").optional().or(z.literal("")),
 });
 
+// Foto kos di form kelola data kos: 1 sampul + 2 sisi. Urutan insert ke galeri
+// menentukan urutan tampilan (galeri[0] = sampul jadi cover kos di detail/pencarian).
+const FOTO_KOS_SLOTS = [
+  { name: "fotoCover", caption: "Sampul" },
+  { name: "fotoSisi1", caption: "Sisi 1" },
+  { name: "fotoSisi2", caption: "Sisi 2" },
+] as const;
+
+// Unggah foto-foto kos (hanya slot yang dipilih file-nya) ke bucket kos-foto
+// dan catat ke galeri. replace = true (mode edit): hapus galeri lama dengan
+// caption slot yang sama sebelum insert baru, lalu baru simpan yang diupload.
+async function unggahFotoKos(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  kosId: string,
+  slots: Array<{ name: string; caption: string; file: File | null }>,
+  replace = false,
+): Promise<ActionResult | null> {
+  for (const { name, caption, file } of slots) {
+    if (!file || file.size === 0) continue;
+    if (file.size > 2 * 1024 * 1024) return { error: "Ukuran foto maksimal 2MB" };
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return { error: "Format foto harus JPG, PNG, atau WebP" };
+    }
+    if (replace) {
+      const { data: lama } = await supabase.from("galeri").select("image_url").eq("kos_id", kosId).eq("caption", caption);
+      const paths = ((lama ?? []) as { image_url: string }[])
+        .map((g) => g.image_url.split("/kos-foto/")[1])
+        .filter((p): p is string => !!p);
+      if (paths.length > 0) await supabase.storage.from("kos-foto").remove(paths);
+      const { error: delError } = await supabase.from("galeri").delete().eq("kos_id", kosId).eq("caption", caption);
+      if (delError) return { error: delError.message };
+    }
+    const ext = file.name.split(".").pop() ?? "jpg";
+    const path = `${userId}/${kosId}-${Date.now()}-${name}.${ext}`;
+    const { error: upError } = await supabase.storage.from("kos-foto").upload(path, file, {
+      cacheControl: "3600",
+      upsert: false,
+    });
+    if (upError) return { error: upError.message };
+    const { data: pub } = supabase.storage.from("kos-foto").getPublicUrl(path);
+    const { error } = await supabase.from("galeri").insert({
+      kos_id: kosId,
+      image_url: pub.publicUrl,
+      caption,
+    });
+    if (error) return { error: error.message };
+  }
+  return null;
+}
+
 export async function createKosAction(_prev: unknown, formData: FormData): Promise<ActionResult> {
   const { supabase, user, role } = await getSession();
   if (!user) return { error: "Harus login terlebih dahulu" };
@@ -115,12 +166,39 @@ export async function createKosAction(_prev: unknown, formData: FormData): Promi
     .limit(1);
   if (error) return { error: error.message };
   const idKos = (data?.[0] as { id_kos?: string } | undefined)?.id_kos;
+  if (!idKos) {
+    const locale = formLocale(formData);
+    redirect(withLocale("/dashboard/pemilik/kos", locale));
+  }
+
+  // Simpan aturan + kapasitas maksimal (hanya mode tambah kos).
+  const aturan = [...new Set(formData.getAll("aturan").map(String).filter(isAturanKos))];
+  const rawMaks = String(formData.get("maks_penghuni") ?? "").trim();
+  let maksPenghuni: number | null = null;
+  if (rawMaks !== "") {
+    const n = Number(rawMaks);
+    if (Number.isInteger(n) && n >= MAKS_PENGHUNI_MIN && n <= MAKS_PENGHUNI_MAX) {
+      maksPenghuni = n;
+    }
+  }
+  if (aturan.length > 0 || maksPenghuni !== null) {
+    const { error: aturanError } = await supabase
+      .from("kos")
+      .update({ aturan, maks_penghuni: maksPenghuni })
+      .eq("id_kos", idKos);
+    if (aturanError) return { error: aturanError.message };
+  }
+
+  // Unggah foto sampul + sisi kos untuk kos baru.
+  const fotoSlots = FOTO_KOS_SLOTS.map((s) => ({ name: s.name, caption: s.caption, file: formData.get(s.name) as File | null }));
+  const fotoError = await unggahFotoKos(supabase, user.id, idKos, fotoSlots);
+  if (fotoError) return fotoError;
+
   const locale = formLocale(formData);
   revalidateKosPages(idKos);
-  // Setelah kos dibuat, pemilik langsung diarahkan ke Kelola Kamar kos itu:
-  // CRUD kos dan kamar terpisah, kamar wajib ditambahkan terpisah.
-  if (idKos) redirect(withLocale(`/dashboard/pemilik/kamar?kos=${idKos}`, locale));
-  redirect(withLocale("/dashboard/pemilik/kos", locale));
+  // Keluar dari form kos → halaman Kelola Kamar (nol form, hanya CTA card
+  // "belum ada kamar" + tombol Tambah kamar sekarang).
+  redirect(withLocale(`/dashboard/pemilik/kamar?kos=${idKos}`, locale));
 }
 
 export async function updateKosAction(_prev: unknown, formData: FormData): Promise<ActionResult> {
@@ -152,8 +230,15 @@ export async function updateKosAction(_prev: unknown, formData: FormData): Promi
     })
     .eq("id_kos", kosId);
   if (error) return { error: error.message };
+
+  // Unggah/ganti foto sampul + sisi kos (slot yang baru dipilih file-nya).
+  const fotoSlots = FOTO_KOS_SLOTS.map((s) => ({ name: s.name, caption: s.caption, file: formData.get(s.name) as File | null }));
+  const fotoError = await unggahFotoKos(access.supabase, access.user.id, kosId, fotoSlots, true);
+  if (fotoError) return fotoError;
+
+  const locale = formLocale(formData);
   revalidateKosPages(kosId);
-  return { success: "Data kos berhasil disimpan" };
+  redirect(withLocale("/dashboard/pemilik/kos", locale));
 }
 
 export async function setPublikasiAction(_prev: unknown, formData: FormData): Promise<ActionResult> {
@@ -347,6 +432,17 @@ export async function upsertKamarAction(_prev: unknown, formData: FormData): Pro
     ? await access.supabase.from("kamar").update(payload).eq("id", kamarId).eq("kos_id", kosId)
     : await access.supabase.from("kamar").insert(payload);
   if (error) return { error: error.message };
+
+  // Simpan fasilitas kos (level kos, diatur dari form kamar).
+  const fasilitasIds = formData.getAll("fasilitasId").map(String).filter(Boolean);
+  await access.supabase.from("detail_kos").delete().eq("kos_id", kosId);
+  if (fasilitasIds.length > 0) {
+    const { error: fasilitasError } = await access.supabase
+      .from("detail_kos")
+      .insert(fasilitasIds.map((fid) => ({ kos_id: kosId, fasilitas_id: fid })));
+    if (fasilitasError) return { error: fasilitasError.message };
+  }
+
   await recalcHargaMin(kosId);
   revalidateKosPages(kosId);
   return { success: kamarId ? "Kamar diperbarui" : "Kamar ditambahkan" };

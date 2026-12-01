@@ -112,3 +112,5 @@ $$;
 
 revoke all on function public.konfirmasi_pemesanan(uuid) from public;
 grant execute on function public.konfirmasi_pemesanan(uuid) to authenticated;
+-- Auto-confirm di service.ts memakai klien admin (service_role), bukan authenticated.
+grant execute on function public.konfirmasi_pemesanan(uuid) to service_role;

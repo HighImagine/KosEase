@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { upsertKamarAction } from "@/app/[locale]/kos/actions";
+import { createClient } from "@/lib/supabase/client";
 import type { KamarMilik } from "@/lib/db/queries";
 import type { Kos } from "@/lib/db/types";
 import { IconX } from "@tabler/icons-react";
@@ -27,6 +28,24 @@ export default function KamarFormModal({ kosList, kamar, defaultKosId, onClose }
   const [state, formAction, pending] = useActionState<FormState, FormData>(upsertKamarAction, null);
   const [kosId, setKosId] = useState(kamar?.kos_id ?? defaultKosId ?? kosList[0]?.id_kos ?? "");
   const lockedKos = !!kamar || !!defaultKosId;
+  const [master, setMaster] = useState<{ id: string; nama: string }[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+
+  // Ukuran dipisah jadi lebar/panjang/tinggi (meter) agar tidak ngasal mengetik "4 x 5".
+  const nums = (kamar?.ukuran ?? "").match(/\d+(?:[.,]\d+)?/g);
+  const [dimensi, setDimensi] = useState<{ lebar: string; panjang: string; tinggi: string }>(() => ({
+    lebar: nums?.[0] ?? "",
+    panjang: nums?.[1] ?? "",
+    tinggi: nums?.[2] ?? "",
+  }));
+
+  const ukuran = [dimensi.lebar, dimensi.panjang, dimensi.tinggi]
+    .filter(Boolean)
+    .join(" × ") + (dimensi.lebar || dimensi.panjang || dimensi.tinggi ? " m" : "");
+
+  const setDimensiField = (key: "lebar" | "panjang" | "tinggi", value: string) => {
+    setDimensi((prev) => ({ ...prev, [key]: value }));
+  };
 
   useEffect(() => {
     if (state?.success) {
@@ -34,6 +53,20 @@ export default function KamarFormModal({ kosList, kamar, defaultKosId, onClose }
       router.refresh();
     }
   }, [state, onClose, router]);
+
+  useEffect(() => {
+    if (!kosId) return;
+    const load = async () => {
+      const supabase = createClient();
+      const [m, r] = await Promise.all([
+        supabase.from("fasilitas").select("id, nama").order("nama", { ascending: true }),
+        supabase.from("detail_kos").select("fasilitas_id").eq("kos_id", kosId),
+      ]);
+      setMaster(((m.data ?? []) as { id: string; nama: string }[]));
+      setSelected(((r.data ?? []) as { fasilitas_id: string }[]).map((r) => r.fasilitas_id));
+    };
+    load();
+  }, [kosId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -116,6 +149,27 @@ export default function KamarFormModal({ kosList, kamar, defaultKosId, onClose }
             </div>
           )}
 
+          <div className="sm:col-span-2">
+            <label className={labelCls}>{t("fasilitas")}</label>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {master.map((f) => (
+                <label
+                  key={f.id}
+                  className="cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs text-text-primary has-checked:border-primary has-checked:bg-primary-light"
+                >
+                  <input
+                    type="checkbox"
+                    name="fasilitasId"
+                    value={f.id}
+                    defaultChecked={selected.includes(f.id)}
+                    className="accent-primary"
+                  />
+                  {f.nama}
+                </label>
+              ))}
+            </div>
+          </div>
+
           <div>
             <label className={labelCls}>{t("name")}</label>
             <input
@@ -129,12 +183,49 @@ export default function KamarFormModal({ kosList, kamar, defaultKosId, onClose }
           </div>
           <div>
             <label className={labelCls}>{t("size")}</label>
-            <input
-              name="ukuran"
-              defaultValue={kamar?.ukuran ?? ""}
-              placeholder={t("sizePh")}
-              className={inputCls}
-            />
+            <input type="hidden" name="ukuran" value={ukuran} />
+            <div className="grid gap-3 sm:grid-cols-3 mt-1">
+              <div>
+                <label className={labelCls}>{t("sizeLebar")}</label>
+                <input
+                  name="ukuranLebar"
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={dimensi.lebar}
+                  onChange={(e) => setDimensiField("lebar", e.target.value)}
+                  placeholder={t("sizePh")}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>{t("sizePanjang")}</label>
+                <input
+                  name="ukuranPanjang"
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={dimensi.panjang}
+                  onChange={(e) => setDimensiField("panjang", e.target.value)}
+                  placeholder={t("sizePh")}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>{t("sizeTinggi")}</label>
+                <input
+                  name="ukuranTinggi"
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={dimensi.tinggi}
+                  onChange={(e) => setDimensiField("tinggi", e.target.value)}
+                  placeholder={t("sizePh")}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            <p className="mt-1 text-[10px] text-text-secondary">{t("sizeSatuan", { ukuran })}</p>
           </div>
           <div>
             <label className={labelCls}>{t("price")}</label>

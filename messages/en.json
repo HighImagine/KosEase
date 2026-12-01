@@ -585,7 +585,13 @@
     "descPh": "Tell us what makes this kos great...",
     "create": "Create Kos",
     "save": "Save Changes",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "fotoTitle": "Kos Photos",
+    "fotoDesc": "Upload 1 cover photo and 2 side photos. First photo becomes the kos cover in search.",
+    "chooseFoto": "Choose Photo",
+    "changeFoto": "Change Photo",
+    "fotoAda": "Already set",
+    "fotoGanti": "Replace photo"
   },
   "KelolaKosDetail": {
     "dataTitle": "Kos Data",
@@ -605,6 +611,8 @@
     "aturanDesc": "Check the rules that apply to this kos."
   },
   "AturanKos": {
+    "title": "House Rules",
+    "desc": "Select rules that apply at this kos.",
     "belum_menikah": "Accepts unmarried tenants",
     "belum_menikah_laki": "Accepts unmarried male tenants",
     "belum_menikah_perempuan": "Accepts unmarried female tenants",
@@ -630,13 +638,18 @@
     "name": "Room Name",
     "namePh": "Majapahit",
     "size": "Size",
-    "sizePh": "3 × 4 m",
+    "sizePh": "5",
+    "sizeLebar": "Width",
+    "sizePanjang": "Length",
+    "sizeTinggi": "Height",
+    "sizeSatuan": "Room size: {ukuran}",
     "price": "Price / Month (IDR)",
     "pricePh": "800000",
     "stock": "Stock",
     "stockPh": "2",
     "desc": "Description",
     "descPh": "A cozy room for 1-2 people...",
+    "fasilitas": "Kos facilities",
     "saveKamar": "Save Room",
     "saving": "Saving...",
     "cancel": "Cancel",
@@ -647,6 +660,8 @@
     "chooseKos": "Kos"
   },
   "GaleriManager": {
+    "title": "Gallery Photos",
+    "desc": "Upload front and building photos of the kos.",
     "photo": "Photo (JPG/PNG/WebP, max 2MB)",
     "caption": "Caption (optional)",
     "captionPh": "Front view of the kos",

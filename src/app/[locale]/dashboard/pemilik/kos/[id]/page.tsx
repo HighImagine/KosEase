@@ -1,14 +1,11 @@
 import DashboardNavbar from "@/components/DashboardNavbar";
-import { getFasilitasMaster, getOwnedKosDetail, getPendingPenarikan } from "@/lib/db/queries";
+import { getOwnedKosDetail, getPendingPenarikan } from "@/lib/db/queries";
 import { updateKosAction } from "@/app/[locale]/kos/actions";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { IconArrowLeft } from "@tabler/icons-react";
 import KosForm from "../KosForm";
 import { AjukanPenarikanButton, DeleteKosButton, PublikasiToggle } from "../KosListActions";
-import GaleriManager from "./GaleriManager";
-import FasilitasPicker from "./FasilitasPicker";
-import AturanManager from "./AturanManager";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -48,8 +45,7 @@ export default async function KelolaKosDetailPage({ params }: PageProps) {
     );
   }
 
-  const { kos, kamar, galeri, fasilitas } = detail;
-  const master = await getFasilitasMaster();
+  const { kos, kamar } = detail;
   const pending = await getPendingPenarikan();
   const alasanPenarikan = pending.find((p) => p.kos_id === kos.id_kos)?.alasan ?? null;
 
@@ -66,7 +62,7 @@ export default async function KelolaKosDetailPage({ params }: PageProps) {
             </Link>
 
             <Section title={tk("dataTitle")} desc={tk("dataDesc")}>
-              <KosForm kos={kos} action={updateKosAction} />
+              <KosForm kos={kos} galeri={detail.galeri} action={updateKosAction} />
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
                 <span className="text-[11px] text-text-secondary">
                   {tk("status")} <strong className="text-text-primary">{kos.status_publikasi === "tayang" ? t("tayang") : t("draft")}</strong>
@@ -102,18 +98,6 @@ export default async function KelolaKosDetailPage({ params }: PageProps) {
                   </Link>
                 </div>
               )}
-            </Section>
-
-            <Section title={tk("galeriTitle")} desc={tk("galeriDesc")}>
-              <GaleriManager kosId={kos.id_kos} galeri={galeri} />
-            </Section>
-
-            <Section title={tk("fasilitasTitle")} desc={tk("fasilitasDesc")}>
-              <FasilitasPicker kosId={kos.id_kos} master={master} selected={fasilitas} />
-            </Section>
-
-            <Section title={tk("aturanTitle")} desc={tk("aturanDesc")}>
-              <AturanManager kosId={kos.id_kos} selected={kos.aturan ?? []} maksPenghuni={kos.maks_penghuni} tipe={kos.tipe} />
             </Section>
           </div>
         </main>

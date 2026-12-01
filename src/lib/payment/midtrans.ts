@@ -1,10 +1,12 @@
 // Midtrans Snap (built-in checkout).
 // Tidak ada refund: keputusan proyek. Jangan tambahkan panggilan refund di sini.
 import { createHash } from "node:crypto";
-import { mapGatewayStatus, SNAP_CHECKOUT_BASE, type ChargeInput, type ChargeResult, type GatewayStatus, type PaymentGateway } from "./gateway";
+import { mapGatewayStatus, type ChargeInput, type ChargeResult, type GatewayStatus, type PaymentGateway } from "./gateway";
 
 const isProduction = process.env.MIDTRANS_IS_PRODUCTION === "true";
-const BASE = isProduction ? "https://app.midtrans.com" : "https://app.sandbox.midtrans.com";
+// Snap (app.*) hanya untuk membuat transaksi. Status & expire memakai Core API (api.*).
+const SNAP_BASE = isProduction ? "https://app.midtrans.com" : "https://app.sandbox.midtrans.com";
+const API_BASE = isProduction ? "https://api.midtrans.com" : "https://api.sandbox.midtrans.com";
 
 function authHeader(): string {
   const key = process.env.MIDTRANS_SERVER_KEY;
@@ -12,8 +14,8 @@ function authHeader(): string {
   return `Basic ${Buffer.from(`${key}:`).toString("base64")}`;
 }
 
-async function request(path: string, init?: RequestInit): Promise<Record<string, unknown>> {
-  const res = await fetch(`${BASE}${path}`, {
+async function request(base: string, path: string, init?: RequestInit): Promise<Record<string, unknown>> {
+  const res = await fetch(`${base}${path}`, {
     ...init,
     headers: {
       Accept: "application/json",
@@ -61,8 +63,10 @@ export const midtransGateway: PaymentGateway = {
       ...(input.redirectUrl ? { callbacks: { finish: input.redirectUrl } } : {}),
     };
 
-    const json = await request("/snap/v1/transactions", { method: "POST", body: JSON.stringify(body) });
-    const transactionId = typeof json.transaction_id === "string" ? json.transaction_id : "";
+    const json = await request(SNAP_BASE, "/snap/v1/transactions", { method: "POST", body: JSON.stringify(body) });
+    // Response Snap hanya berisi token + redirect_url (tanpa transaction_id).
+    // Pakai order_id sebagai identifier agar status tetap bisa dicek via Core API.
+    const transactionId = typeof json.transaction_id === "string" && json.transaction_id ? json.transaction_id : input.orderId;
     const snapToken = typeof json.token === "string" ? json.token : "";
     const redirectUrl = typeof json.redirect_url === "string" ? json.redirect_url : null;
 
@@ -80,16 +84,25 @@ export const midtransGateway: PaymentGateway = {
   },
 
   async getStatus(orderId: string): Promise<GatewayStatus> {
-    const json = await request(`/snap/v1/transactions/${encodeURIComponent(orderId)}`, { method: "GET" });
-    return {
-      orderId,
-      status: mapGatewayStatus(String(json.transaction_status ?? "")),
-      raw: json,
-    };
+    try {
+      const json = await request(API_BASE, `/v2/${encodeURIComponent(orderId)}/status`, { method: "GET" });
+      const raw = String(json.transaction_status ?? "");
+      // Order Snap baru belum punya status sampai customer memilih metode bayar
+      // (Midtrans balas 404 di body). Status kosong = masih menunggu, bukan gagal.
+      return {
+        orderId,
+        status: raw ? mapGatewayStatus(raw) : "pending",
+        raw: json,
+      };
+    } catch (err) {
+      // Cek status tidak boleh mematikan halaman pembayaran; andalkan webhook.
+      console.error("Gagal cek status Midtrans:", err);
+      return { orderId, status: "pending", raw: {} };
+    }
   },
 
   async expire(orderId: string): Promise<void> {
-    await request(`/snap/v1/transactions/${encodeURIComponent(orderId)}/expire`, { method: "POST" });
+    await request(API_BASE, `/v2/${encodeURIComponent(orderId)}/expire`, { method: "POST" });
   },
 };
 

@@ -83,7 +83,9 @@ export async function syncPayment(orderId: string): Promise<Pembayaran | null> {
   const { data: payRows } = await admin.from("pembayaran").select("gateway_payload").eq("order_id", orderId).limit(1);
   const pay = payRows?.[0] as { gateway_payload: Record<string, unknown> | null } | undefined;
   const transactionId =
-    typeof pay?.gateway_payload?.transaction_id === "string" ? pay.gateway_payload.transaction_id : orderId;
+    typeof pay?.gateway_payload?.transaction_id === "string" && pay.gateway_payload.transaction_id
+      ? pay.gateway_payload.transaction_id
+      : orderId;
   const remote = await gateway.getStatus(transactionId);
   return applyPaymentStatus(orderId, remote.status, remote.raw);
 }
@@ -94,7 +96,9 @@ export async function expireOverduePayment(payment: Pembayaran): Promise<Pembaya
   if (payment.status !== "menunggu") return payment;
   if (new Date(payment.expires_at).getTime() > Date.now()) return payment;
   const transactionId =
-    typeof payment.gateway_payload?.transaction_id === "string" ? payment.gateway_payload.transaction_id : payment.order_id;
+    typeof payment.gateway_payload?.transaction_id === "string" && payment.gateway_payload.transaction_id
+      ? payment.gateway_payload.transaction_id
+      : payment.order_id;
   try {
     await getPaymentGateway().expire(transactionId);
   } catch {

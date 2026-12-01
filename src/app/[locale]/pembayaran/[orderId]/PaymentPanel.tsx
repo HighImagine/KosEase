@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { IconCheck } from "@tabler/icons-react";
 import { formatHarga } from "@/lib/format";
@@ -104,8 +104,8 @@ export default function PaymentPanel(props: PaymentPanelData) {
       if (snapOpenedRef.current) return;
       snapOpenedRef.current = true;
       w.snap?.pay?.(token, {
-        onSuccess: () => router.refresh(),
-        onPending: () => router.refresh(),
+        onSuccess: () => router.push(`/pembayaran/${props.orderId}/berhasil`),
+        onPending: () => router.push(`/pembayaran/${props.orderId}/berhasil`),
         onError: (e: unknown) => console.error("Midtrans Snap gagal", e),
         onClose: () => {},
       });
@@ -135,7 +135,7 @@ export default function PaymentPanel(props: PaymentPanelData) {
     document.head.appendChild(script);
 
     return () => script.removeEventListener("load", openSnap);
-  }, [props.status, props.snapToken, props.isMock, clientKey, router]);
+  }, [props.status, props.snapToken, props.isMock, props.orderId, clientKey, router]);
 
   const statusLabel =
     props.status === "menunggu"
@@ -156,8 +156,8 @@ export default function PaymentPanel(props: PaymentPanelData) {
 
     if (typeof w.snap?.pay === "function") {
       w.snap.pay(token, {
-        onSuccess: () => router.refresh(),
-        onPending: () => router.refresh(),
+        onSuccess: () => router.push(`/pembayaran/${props.orderId}/berhasil`),
+        onPending: () => router.push(`/pembayaran/${props.orderId}/berhasil`),
         onError: (e: unknown) => console.error("Midtrans Snap gagal", e),
         onClose: () => {},
       });

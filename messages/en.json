@@ -253,6 +253,7 @@
     "statusDikonfirmasi": "Confirmed",
     "statusDitolak": "Rejected",
     "statusDibatalkan": "Cancelled",
+    "statusLunas": "Paid",
     "statusTitle": "Booking Status",
     "statusDesc": "Track your booking stages here.",
     "step1": "Submitted",
@@ -353,7 +354,12 @@
     "expiredTitle": "Payment Expired",
     "failedTitle": "Payment Failed",
     "expiredDesc": "The time limit passed and the booking was cancelled automatically. Please book again.",
-    "rebook": "Find Another Room"
+    "rebook": "Find Another Room",
+    "successTitle": "Payment Successful",
+    "successDesc": "We have received your funds and the booking is automatically confirmed. Awaiting the rental period to begin.",
+    "verifyingTitle": "Verifying Payment",
+    "verifyingDesc": "We are confirming your payment. This page will update automatically.",
+    "backToDetail": "Back to Payment Details"
   },
   "AdminPencairan": {
     "title": "Payouts",

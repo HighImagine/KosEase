@@ -253,6 +253,7 @@
     "statusDikonfirmasi": "Dikonfirmasi",
     "statusDitolak": "Ditolak",
     "statusDibatalkan": "Dibatalkan",
+    "statusLunas": "Lunas",
     "statusTitle": "Status Pemesanan",
     "statusDesc": "Pantau tahapan pemesananmu di sini.",
     "step1": "Diajukan",
@@ -353,7 +354,12 @@
     "expiredTitle": "Pembayaran Kedaluwarsa",
     "failedTitle": "Pembayaran Gagal",
     "expiredDesc": "Batas waktu habis dan pesanan dibatalkan otomatis. Silakan pesan ulang.",
-    "rebook": "Cari Kos Lagi"
+    "rebook": "Cari Kos Lagi",
+    "successTitle": "Pembayaran Berhasil",
+    "successDesc": "Dana sudah kami terima dan pesanan otomatis terkonfirmasi. Menunggu masa sewa dimulai.",
+    "verifyingTitle": "Memverifikasi Pembayaran",
+    "verifyingDesc": "Kami sedang memastikan pembayaran Anda. Halaman ini akan diperbarui otomatis.",
+    "backToDetail": "Kembali ke Detail Pembayaran"
   },
   "AdminPencairan": {
     "title": "Pencairan Dana",

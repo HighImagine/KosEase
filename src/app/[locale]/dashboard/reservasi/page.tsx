@@ -69,18 +69,17 @@ export default async function ReservasiPage() {
                         </p>
                         <p className="mt-1 text-[10px] text-text-secondary">{t("bookedAt", { date: formatTanggal(p.created_at) })}</p>
                       </div>
-                      <StatusPemesananPill status={p.status} label={t(statusPemesananKey[p.status])} />
+                      {p.pembayaran?.status === "dibayar" ? (
+                        <StatusPemesananPill status="lunas" label={t("statusLunas")} />
+                      ) : (
+                        <StatusPemesananPill status={p.status} label={t(statusPemesananKey[p.status])} />
+                      )}
                     </div>
                     {alasan && (
                       <div className="mt-3 rounded-xl border border-error/20 bg-error/5 px-3 py-2">
                         <p className="text-[10px] font-semibold text-error">{ta("label")}</p>
                         <p className="mt-0.5 text-xs text-text-primary">{alasan}</p>
                       </div>
-                    )}
-                    {p.pembayaran?.status === "dibayar" && (
-                      <p className="mt-3 inline-block rounded-full bg-success/10 px-3 py-1 text-[10px] font-semibold text-success">
-                        {t("paidBadge")}
-                      </p>
                     )}
                     {p.status === "menunggu" && (
                       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">

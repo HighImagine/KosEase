@@ -9,15 +9,16 @@ export const statusPemesananKey: Record<StatusPemesanan, string> = {
   dibatalkan: "statusDibatalkan",
 };
 
-const styleByStatus: Record<StatusPemesanan, string> = {
+const styleByStatus: Record<StatusPemesanan | "lunas", string> = {
   menunggu: "bg-warning text-white",
   dikonfirmasi: "bg-success text-white",
   ditolak: "bg-error text-white",
   dibatalkan: "bg-gray-300 text-gray-600",
+  lunas: "bg-success text-white",
 };
 
 type Props = {
-  status: StatusPemesanan;
+  status: StatusPemesanan | "lunas";
   label: string;
   size?: "sm" | "md";
   className?: string;

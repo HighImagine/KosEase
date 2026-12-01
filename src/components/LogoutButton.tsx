@@ -36,19 +36,16 @@ export default function LogoutButton({ variant = "sidebar", onClose }: Props) {
     });
   };
 
-  if (!confirm) {
-    if (variant === "dropdown") {
-      return (
-        <button
-          type="button"
-          onClick={openConfirm}
-          className="w-full text-left rounded-lg px-3 py-2 text-xs text-error hover:bg-background"
-        >
-          {t("logout")}
-        </button>
-      );
-    }
-    return (
+  const trigger =
+    variant === "dropdown" ? (
+      <button
+        type="button"
+        onClick={openConfirm}
+        className="w-full text-left rounded-lg px-3 py-2 text-xs text-error hover:bg-background"
+      >
+        {t("logout")}
+      </button>
+    ) : (
       <button
         type="button"
         onClick={openConfirm}
@@ -58,7 +55,6 @@ export default function LogoutButton({ variant = "sidebar", onClose }: Props) {
         {t("logout")}
       </button>
     );
-  }
 
   // confirm state — centered modal popup (tengah halaman + backdrop blur)
   const modal = (
@@ -100,6 +96,12 @@ export default function LogoutButton({ variant = "sidebar", onClose }: Props) {
     </div>
   );
 
-  // Portal ke document.body agar positioning fixed mengacu viewport (bukan induk bertransform)
-  return createPortal(modal, document.body);
+  // Portal ke document.body agar positioning fixed mengacu viewport (bukan induk bertransform).
+  // Tombol "Keluar" tetap dirender supaya menu logout tidak hilang saat popup muncul.
+  return (
+    <>
+      {trigger}
+      {confirm && createPortal(modal, document.body)}
+    </>
+  );
 }

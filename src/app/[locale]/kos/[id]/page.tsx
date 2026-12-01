@@ -4,7 +4,7 @@ import { formatHarga } from "@/lib/format";
 import { getKosOwner, getPublicKosDetail } from "@/lib/db/queries";
 import { getFallbackKosDetail } from "@/lib/db/compat";
 import { hasAvailableKamar, isKamarTersedia } from "@/lib/kos";
-import { ATURAN_LIST } from "@/lib/aturan";
+import { aturanListForTipe } from "@/lib/aturan";
 import { IconUsersGroup } from "@tabler/icons-react";
 import { getTranslations } from "next-intl/server";
 import Image from "next/image";
@@ -39,7 +39,7 @@ export default async function KosDetailPage({ params }: PageProps) {
     }
     const { kos, kamar, galeri, fasilitas } = detail;
     const aturanKos = kos.aturan ?? [];
-    const aturanTampil = ATURAN_LIST.filter((item) => aturanKos.includes(item.key));
+    const aturanTampil = aturanListForTipe(kos.tipe).filter((item) => aturanKos.includes(item.key));
     const cover = galeri[0]?.image_url ?? PLACEHOLDER;
     const owner = await getKosOwner(kos.id_pemilik);
     // Sekarang: ketersediaan ditentukan dari stok aktual (stok > 0).

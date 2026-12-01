@@ -14,7 +14,7 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 import type { TablerIcon } from "@tabler/icons-react";
-import type { AturanKos } from "@/lib/db/types";
+import type { AturanKos, TipeKos } from "@/lib/db/types";
 
 export type AturanItem = {
   key: AturanKos;
@@ -58,6 +58,22 @@ export const ATURAN_LIST: AturanItem[] = [
 ];
 
 export const ATURAN_KEYS = ATURAN_LIST.map((item) => item.key);
+
+// Aturan yang menyesuaikan tipe kos. Tipe != Campur tidak menerima pasangan
+// suami-istri; aturan "belum menikah" dibuat spesifik gender.
+const TIPE_EXCLUDE: Partial<Record<TipeKos, AturanKos[]>> = {
+  "Laki-laki": ["pasutri"],
+  Perempuan: ["pasutri"],
+};
+
+// Daftar aturan yang berlaku untuk sebuah tipe kos (form pemilik + tampilan publik).
+export function aturanListForTipe(tipe: TipeKos): AturanItem[] {
+  const exclude = TIPE_EXCLUDE[tipe] ?? [];
+  return ATURAN_LIST.filter((item) => !exclude.includes(item.key)).map((item) => {
+    if (item.key !== "belum_menikah" || tipe === "Campur") return item;
+    return { ...item, labelKey: `belum_menikah_${tipe === "Laki-laki" ? "laki" : "perempuan"}` };
+  });
+}
 
 export const MAKS_PENGHUNI_MIN = 1;
 export const MAKS_PENGHUNI_MAX = 20;

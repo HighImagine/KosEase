@@ -292,7 +292,7 @@ export default async function OwnerHome({ data, name }: { data: PemilikDashboard
                 <Link
                   href={
                     needsRooms
-                      ? "/dashboard/pemilik/kamar"
+                      ? `/dashboard/pemilik/kamar?kos=${r.kos.id_kos}`
                       : `/dashboard/pemilik/kos/${r.kos.id_kos}`
                   }
                   className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-[10px] font-semibold text-white transition-colors hover:bg-primary-dark"

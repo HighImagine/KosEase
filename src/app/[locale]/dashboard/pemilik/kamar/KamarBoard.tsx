@@ -85,9 +85,17 @@ export default function KamarBoard({ groups, kosList }: Props) {
             </div>
 
             {kamar.length === 0 ? (
-              <p className="mt-4 rounded-lg border border-dashed border-border px-4 py-5 text-center text-xs text-text-secondary">
-                {t("emptyGroup")}
-              </p>
+              <div className="mt-4 rounded-lg border border-dashed border-primary/40 bg-primary-light/40 px-4 py-5 text-center">
+                <p className="text-xs font-semibold text-text-primary">{t("kosBelumAdaKamar", { nama: kos.nama })}</p>
+                <p className="mt-1 text-[11px] text-text-secondary">{t("kosBelumAdaKamarDesc")}</p>
+                <button
+                  type="button"
+                  onClick={() => setModal({ mode: "create", kosId: kos.id_kos })}
+                  className="mt-3 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-dark"
+                >
+                  {t("tambahKamarSekarang")}
+                </button>
+              </div>
             ) : (
               <div className="divide-y divide-border">
                 {kamar.map((k) => (

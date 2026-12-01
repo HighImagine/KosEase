@@ -6,8 +6,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formLocale, withLocale } from "@/lib/locale";
-import type { Ketersediaan } from "@/lib/db/types";
-import { isAturanKos, MAKS_PENGHUNI_MAX, MAKS_PENGHUNI_MIN } from "@/lib/aturan";
+import type { Ketersediaan, TipeKos } from "@/lib/db/types";
+import { aturanListForTipe, isAturanKos, MAKS_PENGHUNI_MAX, MAKS_PENGHUNI_MIN } from "@/lib/aturan";
 
 type ActionResult = { error?: string; success?: string };
 
@@ -56,11 +56,12 @@ async function getSession() {
 async function assertKosAccess(kosId: string) {
   const { supabase, user, role } = await getSession();
   if (!user) return { error: "Harus login terlebih dahulu" as const };
-  const { data, error } = await supabase.from("kos").select("id_kos, id_pemilik").eq("id_kos", kosId).limit(1);
-  const row = data?.[0] as { id_kos: string; id_pemilik: string } | undefined;
+  const { data, error } = await supabase.from("kos").select("id_kos, id_pemilik, tipe").eq("id_kos", kosId).limit(1);
+  const row = data?.[0] as { id_kos: string; id_pemilik: string; tipe: TipeKos } | undefined;
   if (error || !row) return { error: "Kos tidak ditemukan" as const };
   if (role !== "admin" && row.id_pemilik !== user.id) return { error: "Tidak berhak mengelola kos ini" as const };
-  return { supabase, user, role };
+  const kosTipe: TipeKos = row.tipe === "Laki-laki" || row.tipe === "Perempuan" ? row.tipe : "Campur";
+  return { supabase, user, role, kosTipe };
 }
 
 // harga termurah kos = min(harga kamar). Dipanggil setiap kamar berubah.
@@ -116,7 +117,9 @@ export async function createKosAction(_prev: unknown, formData: FormData): Promi
   const idKos = (data?.[0] as { id_kos?: string } | undefined)?.id_kos;
   const locale = formLocale(formData);
   revalidateKosPages(idKos);
-  if (idKos) redirect(withLocale(`/dashboard/pemilik/kos/${idKos}`, locale));
+  // Setelah kos dibuat, pemilik langsung diarahkan ke Kelola Kamar kos itu:
+  // CRUD kos dan kamar terpisah, kamar wajib ditambahkan terpisah.
+  if (idKos) redirect(withLocale(`/dashboard/pemilik/kamar?kos=${idKos}`, locale));
   redirect(withLocale("/dashboard/pemilik/kos", locale));
 }
 
@@ -432,7 +435,12 @@ export async function setKosAturanAction(_prev: unknown, formData: FormData): Pr
   const access = await assertKosAccess(kosId);
   if ("error" in access) return { error: access.error };
 
-  const aturan = [...new Set(formData.getAll("aturan").map(String).filter(isAturanKos))];
+  // Aturan yang tidak berlaku untuk tipe kos ini (mis. "pasutri" pada kos
+  // Laki-laki/Perempuan) diabaikan, bukan disimpan.
+  const allowed = new Set(aturanListForTipe(access.kosTipe).map((item) => item.key));
+  const aturan = [...new Set(formData.getAll("aturan").map(String).filter(isAturanKos))].filter((key) =>
+    allowed.has(key),
+  );
   if (aturan.includes("merokok") && aturan.includes("dilarang_merokok")) {
     return { error: "Pilih salah satu: boleh merokok atau dilarang merokok." };
   }

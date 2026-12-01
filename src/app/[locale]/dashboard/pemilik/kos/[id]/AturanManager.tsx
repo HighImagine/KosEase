@@ -5,12 +5,12 @@ import { IconUsersGroup } from "@tabler/icons-react";
 import { setKosAturanAction } from "@/app/[locale]/kos/actions";
 import { useScrollToMessage } from "@/hooks/useScrollToMessage";
 import {
-  ATURAN_LIST,
+  aturanListForTipe,
   MAKS_PENGHUNI_MAX,
   MAKS_PENGHUNI_MIN,
   type AturanItem,
 } from "@/lib/aturan";
-import type { AturanKos } from "@/lib/db/types";
+import type { AturanKos, TipeKos } from "@/lib/db/types";
 
 type FormState = { error?: string; success?: string } | null;
 
@@ -18,10 +18,12 @@ export default function AturanManager({
   kosId,
   selected,
   maksPenghuni,
+  tipe,
 }: {
   kosId: string;
   selected: AturanKos[];
   maksPenghuni: number | null;
+  tipe: TipeKos;
 }) {
   const t = useTranslations("AturanKos");
   const [state, formAction, pending] = useActionState(setKosAturanAction as never, null as FormState);
@@ -48,7 +50,7 @@ export default function AturanManager({
       <input type="hidden" name="kosId" value={kosId} />
 
       <div className="space-y-2">
-        {ATURAN_LIST.map((item) => {
+        {aturanListForTipe(tipe).map((item) => {
           const Icon = item.icon;
           return (
             <label

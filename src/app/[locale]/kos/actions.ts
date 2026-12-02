@@ -97,14 +97,14 @@ async function unggahFotoKos(
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       return { error: "Format foto harus JPG, PNG, atau WebP" };
     }
+    let hasExisting = false;
     if (replace) {
       const { data: lama } = await supabase.from("galeri").select("image_url").eq("kos_id", kosId).eq("caption", caption);
+      hasExisting = (lama ?? []).length > 0;
       const paths = ((lama ?? []) as { image_url: string }[])
         .map((g) => g.image_url.split("/kos-foto/")[1])
         .filter((p): p is string => !!p);
       if (paths.length > 0) await supabase.storage.from("kos-foto").remove(paths);
-      const { error: delError } = await supabase.from("galeri").delete().eq("kos_id", kosId).eq("caption", caption);
-      if (delError) return { error: delError.message };
     }
     const ext = file.name.split(".").pop() ?? "jpg";
     const path = `${userId}/${kosId}-${Date.now()}-${name}.${ext}`;
@@ -114,12 +114,21 @@ async function unggahFotoKos(
     });
     if (upError) return { error: upError.message };
     const { data: pub } = supabase.storage.from("kos-foto").getPublicUrl(path);
-    const { error } = await supabase.from("galeri").insert({
-      kos_id: kosId,
-      image_url: pub.publicUrl,
-      caption,
-    });
-    if (error) return { error: error.message };
+    if (replace && hasExisting) {
+      const { error: updError } = await supabase
+        .from("galeri")
+        .update({ image_url: pub.publicUrl })
+        .eq("kos_id", kosId)
+        .eq("caption", caption);
+      if (updError) return { error: updError.message };
+    } else {
+      const { error } = await supabase.from("galeri").insert({
+        kos_id: kosId,
+        image_url: pub.publicUrl,
+        caption,
+      });
+      if (error) return { error: error.message };
+    }
   }
   return null;
 }

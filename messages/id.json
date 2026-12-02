@@ -251,6 +251,7 @@
     "cancel": "Batalkan Pesanan",
     "cancelling": "...",
     "cancelConfirm": "Batalkan pesanan ini? Kamar kembali tersedia.",
+"cancelPaidWarning": "Peringatan: pesanan sudah dibayar dan tidak akan ada refund otomatis. Yakin ingin membatalkan?",
     "payNow": "Bayar Sekarang",
     "continuePayment": "Lanjutkan Pembayaran",
     "paidBadge": "Sudah dibayar",

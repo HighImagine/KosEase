@@ -169,7 +169,7 @@ export function RejectButton({ pemesananId }: { pemesananId: string }) {
   );
 }
 
-export function CancelButton({ pemesananId }: { pemesananId: string }) {
+export function CancelButton({ pemesananId, paid = false }: { pemesananId: string; paid?: boolean }) {
   const t = useTranslations("Reservasi");
   const [state, formAction, pending] = useActionState(cancelPemesananAction as never, null as FormState);
   return (
@@ -177,7 +177,10 @@ export function CancelButton({ pemesananId }: { pemesananId: string }) {
       action={formAction}
       className="inline"
       onSubmit={(e) => {
-        if (!window.confirm(t("cancelConfirm"))) e.preventDefault();
+        const msg = paid
+          ? `${t("cancelConfirm")}\n\n${t("cancelPaidWarning")}`
+          : t("cancelConfirm");
+        if (!window.confirm(msg)) e.preventDefault();
       }}
     >
       {hidden(pemesananId)}

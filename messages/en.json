@@ -251,6 +251,7 @@
     "cancel": "Cancel Booking",
     "cancelling": "...",
     "cancelConfirm": "Cancel this booking? The room becomes available again.",
+"cancelPaidWarning": "Warning: this booking is already paid and there is no automatic refund. Are you sure you want to cancel?",
     "payNow": "Pay Now",
     "continuePayment": "Continue Payment",
     "paidBadge": "Paid",

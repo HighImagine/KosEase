@@ -43,12 +43,20 @@ export async function getTayangKosCards(): Promise<KosCardData[]> {
       .in("kos_id", ids),
     supabase
       .from("galeri")
-      .select("kos_id, image_url, created_at")
+      .select("kos_id, image_url, caption, created_at")
       .in("kos_id", ids)
       .order("created_at", { ascending: true }),
   ]);
   const kamar = (kamarRows ?? []) as Pick<Kamar, "kos_id" | "ketersediaan" | "stok" | "harga">[];
-  const galeri = (galeriRows ?? []) as Pick<Galeri, "kos_id" | "image_url" | "created_at">[];
+  const galeri = (galeriRows ?? []) as Pick<Galeri, "kos_id" | "image_url" | "caption" | "created_at">[];
+  // Cover = baris dengan caption 'Sampul' (jika ada), lalu yang terlama menurut created_at.
+  galeri.sort((a, b) => {
+    const aSampul = a.caption === "Sampul";
+    const bSampul = b.caption === "Sampul";
+    if (aSampul && !bSampul) return -1;
+    if (!aSampul && bSampul) return 1;
+    return 0;
+  });
 
   const coverByKos = new Map<string, string>();
   for (const g of galeri) {
@@ -128,6 +136,14 @@ export async function getPublicKosDetail(idKos: string): Promise<KosDetail | nul
     supabase.from("galeri").select("*").eq("kos_id", idKos).order("created_at", { ascending: true }),
     supabase.from("detail_kos").select("fasilitas_id").eq("kos_id", idKos),
   ]);
+  // Sampul harus jadi cover (galeri[0]): urutkan caption='Sampul' dulu, lalu created_at.
+  (galeriRows ?? []).sort((a, b) => {
+    const aSampul = a.caption === "Sampul";
+    const bSampul = b.caption === "Sampul";
+    if (aSampul && !bSampul) return -1;
+    if (!aSampul && bSampul) return 1;
+    return 0;
+  });
   const relIds = Array.from(new Set(((relRows ?? []) as { fasilitas_id: string }[]).map((r) => r.fasilitas_id)));
   let fasilitas: string[] = [];
   if (relIds.length > 0) {

@@ -93,7 +93,7 @@ export default async function ReservasiPage() {
                             {t("payNow")}
                           </Link>
                         )}
-                        {p.pembayaran?.status !== "dibayar" && <CancelButton pemesananId={p.id} />}
+                        <CancelButton pemesananId={p.id} paid={p.pembayaran?.status === "dibayar"} />
                       </div>
                     )}
                     {p.status === "dikonfirmasi" && <PerpanjanganForm pemesananId={p.id} />}

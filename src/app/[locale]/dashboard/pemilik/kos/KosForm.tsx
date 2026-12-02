@@ -219,6 +219,15 @@ export default function KosForm({
             const existing = existingByCaption.get(slot.caption);
             return (
               <div key={slot.name}>
+                {/* Input selalu dirender (termasuk mode edit) agar tombol "Ganti" pada foto yang sudah ada bisa memicu pemilihan berkas. */}
+                <input
+                  ref={(el) => { fileRefs.current[i] = el; }}
+                  name={slot.name}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleFileChange(i)}
+                  className="hidden"
+                />
                 {existing ? (
                   <div className="flex flex-col items-center gap-1">
                     <Image
@@ -228,6 +237,9 @@ export default function KosForm({
                       height={64}
                       className="rounded-lg border border-border object-cover"
                     />
+                    {fileNames[i] && (
+                      <p className="mt-1.5 truncate text-[11px] font-semibold text-primary">📎 {fileNames[i]}</p>
+                    )}
                     <p className="text-[10px] font-semibold text-text-secondary">{t("fotoAda")}</p>
                     <button
                       type="button"
@@ -240,14 +252,6 @@ export default function KosForm({
                 ) : (
                   <div>
                     <span className="block text-[10px] font-semibold text-text-primary">{slot.label}</span>
-                    <input
-                      ref={(el) => { fileRefs.current[i] = el; }}
-                      name={slot.name}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleFileChange(i)}
-                      className="hidden"
-                    />
                     {fileNames[i] && (
                       <p className="mt-1.5 truncate text-[11px] font-semibold text-primary">📎 {fileNames[i]}</p>
                     )}

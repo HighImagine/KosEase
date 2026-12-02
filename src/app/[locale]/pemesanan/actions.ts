@@ -146,16 +146,8 @@ export async function cancelPemesananAction(_prev: unknown, formData: FormData):
   if (!row) return { error: "Pesanan tidak ditemukan" };
   if (row.user_id !== user.id) return { error: "Bukan pesanan Anda" };
   if (row.status !== "menunggu") return { error: "Hanya pesanan menunggu yang bisa dibatalkan" };
-  // Tanpa refund: pesanan yang sudah dibayar tidak boleh dibatalkan sendiri.
-  const { data: paidRows } = await supabase
-    .from("pembayaran")
-    .select("id")
-    .eq("pemesanan_id", id)
-    .eq("status", "dibayar")
-    .limit(1);
-  if (paidRows && paidRows.length > 0) {
-    return { error: "Pesanan sudah dibayar. Hubungi admin untuk pembatalan." };
-  }
+  // Perhatian: tidak ada refund otomatis untuk pesanan yang sudah dibayar.
+  // Pemilik/Admin yang menindaklanjuti refund secara manual di luar sistem ini.
   const { error } = await supabase.from("pemesanan").update({ status: "dibatalkan" }).eq("id", id);
   if (error) return { error: error.message };
   revalidatePemesananPages();

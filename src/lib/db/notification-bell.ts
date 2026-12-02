@@ -4,6 +4,8 @@
 import {
   getMyNotifikasi,
   getPendingPengajuanCount,
+  getPendingPengajuanPublikasi,
+  getPendingPengajuanPublikasiCount,
   getPendingPenarikan,
   getPendingPenarikanCount,
   getRecentPendingPengajuan,
@@ -26,11 +28,11 @@ export type NotificationBellItem = {
   href: string | null;
   unread?: boolean;
   notifId?: string;
-  kind?: "pengajuan" | "penarikan";
+  kind?: "pengajuan" | "penarikan" | "publikasi";
 };
 
 export type NotificationBellGroup = {
-  key: "pengajuan" | "penarikan";
+  key: "pengajuan" | "penarikan" | "publikasi";
   href: string;
   items: NotificationBellItem[];
 };
@@ -47,11 +49,12 @@ export async function getNotificationBellSummary(
   const norm = (role ?? "").toLowerCase();
 
   if (norm === "admin") {
-    const [pengajuan, penarikan] = await Promise.all([
+    const [pengajuanCount, penarikanCount, publikasiCount] = await Promise.all([
       getPendingPengajuanCount(),
       getPendingPenarikanCount(),
+      getPendingPengajuanPublikasiCount(),
     ]);
-    return { mode: "admin", count: pengajuan + penarikan };
+    return { mode: "admin", count: pengajuanCount + penarikanCount + publikasiCount };
   }
 
   return { mode: "user", count: await getUnreadNotifikasiCount(userId) };
@@ -65,16 +68,18 @@ export async function getNotificationBellData(
   const norm = (role ?? "").toLowerCase();
 
   if (norm === "admin") {
-    const [pengajuan, penarikan, pengajuanCount, penarikanCount] = await Promise.all([
+    const [pengajuan, penarikan, publikasi, pengajuanCount, penarikanCount, publikasiCount] = await Promise.all([
       getRecentPendingPengajuan(BELL_LIMIT),
       getPendingPenarikan(),
+      getPendingPengajuanPublikasi(),
       getPendingPengajuanCount(),
       getPendingPenarikanCount(),
+      getPendingPengajuanPublikasiCount(),
     ]);
 
     return {
       mode: "admin",
-      count: pengajuanCount + penarikanCount,
+      count: pengajuanCount + penarikanCount + publikasiCount,
       groups: [
         {
           key: "pengajuan",
@@ -98,6 +103,18 @@ export async function getNotificationBellData(
             href: "/dashboard/admin/kos?status=penarikan",
             unread: true,
             kind: "penarikan",
+          })),
+        },
+        {
+          key: "publikasi",
+          href: "/dashboard/admin/kos?status=publikasi",
+          items: publikasi.slice(0, BELL_LIMIT).map((p) => ({
+            key: `publikasi-${p.id}`,
+            title: null,
+            body: p.alasan,
+            href: "/dashboard/admin/kos?status=publikasi",
+            unread: true,
+            kind: "publikasi",
           })),
         },
       ],

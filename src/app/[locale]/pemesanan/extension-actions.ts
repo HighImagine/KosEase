@@ -25,9 +25,7 @@ export async function createPengajuanPerpanjanganAction(_prev: unknown, formData
   const { data: rows } = await supabase.from("pemesanan").select("id,user_id,status,tanggal_mulai,durasi").eq("id", id.data).eq("user_id", user.id).limit(1);
   const booking = rows?.[0] as { id: string; user_id: string; status: string; tanggal_mulai: string; durasi: number } | undefined;
   if (!booking || booking.status !== "dikonfirmasi") return { error: "Reservasi aktif tidak ditemukan" };
-  const end = new Date(`${addMonths(booking.tanggal_mulai, booking.durasi)}T23:59:59Z`); const start = new Date(end); start.setUTCDate(start.getUTCDate() - 30);
-  if (new Date() < start || new Date() > end) return { error: "Perpanjangan hanya dapat diajukan H-30 sampai akhir sewa" };
-  const { data: existing } = await supabase.from("pengajuan_perpanjangan").select("id").eq("pemesanan_id", booking.id).eq("status", "menunggu").limit(1);
+const { data: existing } = await supabase.from("pengajuan_perpanjangan").select("id").eq("pemesanan_id", booking.id).eq("status", "menunggu").limit(1);
   if (existing?.length) return { error: "Masih ada pengajuan perpanjangan yang menunggu" };
   const { error } = await supabase.from("pengajuan_perpanjangan").insert({ pemesanan_id: booking.id, user_id: user.id, tambahan_bulan: months.data });
   if (error) return { error: error.message }; revalidate(); return { success: "Pengajuan perpanjangan dikirim" };

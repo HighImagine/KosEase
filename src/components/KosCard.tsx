@@ -83,7 +83,7 @@ export default function KosCard({
                 </h3>
 
                 <p className="mt-1 font-body text-sm text-text-secondary">
-                    {lokasi}
+                    {t("kota")} {lokasi}
                 </p>
 
                 <p className="mt-4 font-heading text-lg font-bold text-primary">

@@ -1,12 +1,13 @@
 import DashboardNavbar from "@/components/DashboardNavbar";
 import DashboardSidebarUserWrapper from "@/components/DashboardSidebarWrapper";
-import { getAllKosForAdmin, getMinKamarHargaByKos, getPendingPenarikan } from "@/lib/db/queries";
+import { getAllKosForAdmin, getMinKamarHargaByKos, getPendingPenarikan, getPendingPengajuanPublikasi } from "@/lib/db/queries";
 import { formatHarga } from "@/lib/format";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { DeleteKosButton, PublikasiToggle } from "@/app/[locale]/dashboard/pemilik/kos/KosListActions";
 import AdminKosFilter from "./AdminKosFilter";
 import PenarikanActions from "./PenarikanActions";
+import PublikasiActions from "./PublikasiActions";
 
 type PageProps = {
   searchParams: Promise<{ q?: string; status?: string }>;
@@ -17,14 +18,19 @@ export default async function AdminKosPage({ searchParams }: PageProps) {
   const t = await getTranslations("AdminKos");
   const tk = await getTranslations("KelolaKos");
   const tc = await getTranslations("Common");
-  const [kosList, pendingPenarikan] = await Promise.all([getAllKosForAdmin(), getPendingPenarikan()]);
+  const [kosList, pendingPenarikan, pendingPublikasi] = await Promise.all([
+    getAllKosForAdmin(),
+    getPendingPenarikan(),
+    getPendingPengajuanPublikasi(),
+  ]);
   const hargaByKos = await getMinKamarHargaByKos(kosList.map((k) => k.id_kos));
   const pendingByKos = new Map(pendingPenarikan.map((p) => [p.kos_id, p]));
+  const pendingPublikasiByKos = new Map(pendingPublikasi.map((p) => [p.kos_id, p]));
   const filtered = kosList.filter((k) => {
     const statusMatch =
       !status ||
       status === "semua" ||
-      (status === "penarikan" ? pendingByKos.has(k.id_kos) : k.status_publikasi === status);
+      (status === "penarikan" ? pendingByKos.has(k.id_kos) : status === "publikasi" ? pendingPublikasiByKos.has(k.id_kos) : k.status_publikasi === status);
     const kw = (q ?? "").trim().toLowerCase();
     const haystack = [k.nama, k.lokasi, k.tipe, k.owner_name ?? ""].map((f) => f.toLowerCase());
     const queryMatch = !kw || haystack.some((f) => f.includes(kw));
@@ -50,6 +56,7 @@ export default async function AdminKosPage({ searchParams }: PageProps) {
             <div className="grid gap-4 lg:grid-cols-2">
               {filtered.map((kos) => {
                 const penarikan = pendingByKos.get(kos.id_kos);
+                const publikasi = pendingPublikasiByKos.get(kos.id_kos);
                 return (
                 <div key={kos.id_kos} className="rounded-xl bg-surface p-5 shadow-sm">
                   <div className="flex items-start justify-between gap-3">
@@ -77,7 +84,11 @@ export default async function AdminKosPage({ searchParams }: PageProps) {
                         {t("viewPublic")}
                       </Link>
                     )}
-                    {!penarikan && <PublikasiToggle kosId={kos.id_kos} status={kos.status_publikasi} />}
+                    {!penarikan && (publikasi ? (
+                      <PublikasiActions publikasiId={publikasi.id} kosId={kos.id_kos} />
+                    ) : (
+                      <PublikasiToggle kosId={kos.id_kos} status={kos.status_publikasi} />
+                    ))}
                     <DeleteKosButton kosId={kos.id_kos} />
                   </div>
                 </div>

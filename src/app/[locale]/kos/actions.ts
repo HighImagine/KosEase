@@ -67,7 +67,7 @@ async function assertKosAccess(kosId: string) {
 const kosSchema = z.object({
   nama: z.string().min(2, "Nama minimal 2 karakter"),
   tipe: z.enum(["Campur", "Laki-laki", "Perempuan"], { message: "Tipe tidak valid" }),
-  lokasi: z.string().min(2, "Lokasi wajib diisi"),
+  lokasi: z.string().min(2, "Kota wajib diisi"),
   alamat: z.string().min(5, "Alamat minimal 5 karakter"),
   status_publikasi: z.enum(["draft", "tayang"]).default("draft"),
   deskripsi: z.string().max(2000, "Deskripsi maksimal 2000 karakter").optional().or(z.literal("")),
@@ -196,9 +196,15 @@ export async function updateKosAction(_prev: unknown, formData: FormData): Promi
   if (access.role === "admin") return { error: "Admin tidak dapat mengedit kos" };
   const { data: currentKos } = await access.supabase.from("kos").select("status_publikasi").eq("id_kos", kosId).limit(1);
   const currentStatus = (currentKos?.[0] as { status_publikasi?: string } | undefined)?.status_publikasi ?? null;
-  // Pemilik non-admin tidak boleh menarik kos tayang menjadi draft; butuh persetujuan admin.
-  if (access.role !== "admin" && currentStatus === "tayang" && parsed.data.status_publikasi === "draft") {
-    return { error: "Menarik kos dari publik memerlukan persetujuan admin" };
+  // Pemilik non-admin tidak boleh menukar status publikasi tanpa persetujuan admin:
+  // tayang -> draft memakai alur penarikan, draft -> tayang memakai alur publikasi.
+  if (access.role !== "admin") {
+    if (currentStatus === "tayang" && parsed.data.status_publikasi === "draft") {
+      return { error: "Menarik kos dari publik memerlukan persetujuan admin" };
+    }
+    if (currentStatus === "draft" && parsed.data.status_publikasi === "tayang") {
+      return { error: "Memublikasikan kos memerlukan persetujuan admin" };
+    }
   }
   const { error } = await access.supabase
     .from("kos")
@@ -232,10 +238,15 @@ export async function setPublikasiAction(_prev: unknown, formData: FormData): Pr
   const { supabase, role } = access;
   const { data: currentKos } = await supabase.from("kos").select("status_publikasi").eq("id_kos", kosId).limit(1);
   const currentStatus = (currentKos?.[0] as { status_publikasi?: string } | undefined)?.status_publikasi ?? null;
-  // Pemilik non-admin tidak boleh menarik kos tayang menjadi draft.
-  // Butuh persetujuan admin lewat alur moderasi (/dashboard/admin).
-  if (role !== "admin" && currentStatus === "tayang" && status === "draft") {
-    return { error: "Menarik kos dari publik memerlukan persetujuan admin" };
+  // Pemilik non-admin tidak boleh menukar status publikasi tanpa persetujuan admin:
+  // tayang -> draft lewat alur penarikan, draft -> tayang lewat alur publikasi.
+  if (role !== "admin") {
+    if (currentStatus === "tayang" && status === "draft") {
+      return { error: "Menarik kos dari publik memerlukan persetujuan admin" };
+    }
+    if (currentStatus === "draft" && status === "tayang") {
+      return { error: "Memublikasikan kos memerlukan persetujuan admin" };
+    }
   }
   const { error } = await access.supabase.from("kos").update({ status_publikasi: status }).eq("id_kos", kosId);
   if (error) return { error: error.message };
@@ -326,6 +337,89 @@ export async function prosesPenarikanAction(_prev: unknown, formData: FormData):
   revalidateKosPages(targetKosId);
   return {
     success: aksi === "setujui" ? "Penarikan disetujui. Kos kini berstatus draft." : "Pengajuan penarikan ditolak.",
+  };
+}
+
+// Pemilik mengajukan publikasi kos draft. Status kos TIDAK langsung berubah;
+// admin yang memproses lewat /dashboard/admin/kos (alur publikasi).
+export async function ajukanPublikasiAction(_prev: unknown, formData: FormData): Promise<ActionResult> {
+  const kosId = String(formData.get("kosId") ?? "");
+  const access = await assertKosAccess(kosId);
+  if ("error" in access) return { error: access.error };
+  if (access.role === "admin") return { error: "Admin tidak dapat mengajukan publikasi kos" };
+
+  const { data: kosRows, error: kosError } = await access.supabase
+    .from("kos")
+    .select("status_publikasi")
+    .eq("id_kos", kosId)
+    .limit(1);
+  if (kosError) return { error: kosError.message };
+  if ((kosRows?.[0] as { status_publikasi?: string } | undefined)?.status_publikasi !== "draft") {
+    return { error: "Hanya kos yang masih draft yang dapat diajukan publikasi" };
+  }
+
+  const { data: existing, error: existingError } = await access.supabase
+    .from("pengajuan_publikasi")
+    .select("id")
+    .eq("kos_id", kosId)
+    .eq("status", "menunggu")
+    .limit(1);
+  if (existingError) return { error: existingError.message };
+  if ((existing ?? []).length > 0) {
+    return { error: "Pengajuan publikasi untuk kos ini masih menunggu persetujuan admin" };
+  }
+
+  const { error } = await access.supabase
+    .from("pengajuan_publikasi")
+    .insert({ kos_id: kosId, id_pemilik: access.user.id, alasan: "" });
+  if (error) return { error: error.message };
+  revalidateKosPages(kosId);
+  return { success: "Pengajuan publikasi dikirim. Menunggu persetujuan admin." };
+}
+
+// Admin memproses pengajuan publikasi: setujui -> kos jadi tayang, tolak -> kos tetap draft.
+export async function prosesPublikasiAction(_prev: unknown, formData: FormData): Promise<ActionResult> {
+  const publikasiId = String(formData.get("publikasiId") ?? "");
+  const kosId = String(formData.get("kosId") ?? "");
+  const aksi = String(formData.get("aksi") ?? "");
+  if (aksi !== "setujui" && aksi !== "tolak") return { error: "Aksi tidak valid" };
+
+  const { supabase, user, role } = await getSession();
+  if (!user) return { error: "Harus login terlebih dahulu" };
+  if (role !== "admin") return { error: "Hanya admin yang dapat memproses pengajuan publikasi" };
+
+  const { data, error: readError } = await supabase
+    .from("pengajuan_publikasi")
+    .select("id, kos_id, status")
+    .eq("id", publikasiId)
+    .limit(1);
+  if (readError) return { error: readError.message };
+  const row = data?.[0] as { id: string; kos_id: string; status: string } | undefined;
+  if (!row || row.status !== "menunggu") return { error: "Pengajuan tidak ditemukan atau sudah diproses" };
+  const targetKosId = row.kos_id || kosId;
+
+  if (aksi === "setujui") {
+    const { error } = await supabase
+      .from("kos")
+      .update({ status_publikasi: "tayang" })
+      .eq("id_kos", targetKosId);
+    if (error) return { error: error.message };
+  }
+
+  const { error } = await supabase
+    .from("pengajuan_publikasi")
+    .update({
+      status: aksi === "setujui" ? "disetujui" : "ditolak",
+      diproses_oleh: user.id,
+      diproses_at: new Date().toISOString(),
+    })
+    .eq("id", publikasiId)
+    .eq("status", "menunggu");
+  if (error) return { error: error.message };
+
+  revalidateKosPages(targetKosId);
+  return {
+    success: aksi === "setujui" ? "Publikasi disetujui. Kos kini berstatus tayang." : "Pengajuan publikasi ditolak.",
   };
 }
 

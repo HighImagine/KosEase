@@ -34,8 +34,10 @@
     "viewAll": "Lihat semua",
     "groupPengajuan": "Pengajuan Pemilik",
     "groupPenarikan": "Penarikan Kos",
+    "groupPublikasi": "Publikasi Kos",
     "adminNewOwnerRequest": "Pengajuan pemilik kos baru",
-    "adminWithdrawRequest": "Pengajuan penarikan kos"
+    "adminWithdrawRequest": "Pengajuan penarikan kos",
+    "adminPublishRequest": "Pengajuan publikasi kos"
   },
   "Hero": {
     "titleA": "Temukan Kos Nyaman Tanpa",
@@ -56,6 +58,7 @@
     "seeAll": "Lihat Semua"
   },
   "KosCard": {
+    "kota": "Kota",
     "remaining": "Tersisa {count} kamar",
     "detail": "Lihat Detail",
     "availBanyak": "Tersedia",
@@ -567,7 +570,10 @@
     "withdrawPlaceholder": "Contoh: kos akan direnovasi total...",
     "withdrawSubmit": "Kirim Pengajuan",
     "withdrawSending": "Mengirim...",
-    "withdrawPending": "Menunggu persetujuan admin"
+    "withdrawPending": "Menunggu persetujuan admin",
+    "ajukanPublikasi": "Ajukan Tayangan",
+    "ajukanPublikasiPending": "Menunggu persetujuan admin",
+    "ajukanPublikasiSending": "Mengirim..."
   },
   "KosForm": {
     "newTitle": "Kos Baru",
@@ -575,7 +581,7 @@
     "name": "Nama Kos",
     "namePh": "cth: Kos Melati",
     "type": "Tipe Kos",
-    "location": "Lokasi (Kota)",
+    "location": "Kota",
     "locationPh": "cth: Yogyakarta",
     "address": "Alamat Lengkap",
     "addressPh": "cth: Jl. Kaliurang KM 5, Sleman",
@@ -766,9 +772,12 @@
     "statusDraft": "Draft",
     "statusTayang": "Tayang",
     "statusPenarikan": "Pengajuan Penarikan",
+    "statusPublikasi": "Publikasi",
     "withdrawRequest": "Pengajuan Penarikan Kos",
     "approveWithdraw": "Setujui & Tarik",
     "rejectWithdraw": "Tolak",
+    "approvePublish": "Setujui & Tayang",
+    "rejectPublish": "Tolak",
     "filter": "Terapkan"
   },
   "AdminPengajuan": {

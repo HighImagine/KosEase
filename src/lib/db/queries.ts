@@ -1,7 +1,7 @@
 // Query baca kos dari Supabase. Semua query publik hanya menyentuh
 // kos dengan status_publikasi = 'tayang' (diperkuat juga oleh RLS).
 import { createClient } from "@/lib/supabase/server";
-import type { Galeri, Kamar, Kos, KosCardData, KosDetail, Notifikasi, Pembayaran, PengajuanPenarikan, PengajuanPerpanjangan, SatuanDurasi, Waitlist } from "./types";
+import type { Galeri, Kamar, Kos, KosCardData, KosDetail, Notifikasi, Pembayaran, PengajuanPenarikan, PengajuanPublikasi, PengajuanPerpanjangan, SatuanDurasi, Waitlist } from "./types";
 
 const KOS_COVER_FALLBACK = "/img/kos-placeholder.png";
 
@@ -762,6 +762,31 @@ export async function getPendingPenarikanCount(): Promise<number> {
   const supabase = await createClient();
   const { count, error } = await supabase
     .from("pengajuan_penarikan")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "menunggu");
+  if (error) return 0;
+  return count ?? 0;
+}
+
+// Pengajuan publikasi (draft -> tayang) yang masih menunggu persetujuan admin.
+// RLS membatasi: pemilik hanya melihat miliknya, admin melihat semua.
+// Tabel bisa belum ada di lingkungan lama -> kembalikan [] agar halaman aman.
+export async function getPendingPengajuanPublikasi(): Promise<PengajuanPublikasi[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("pengajuan_publikasi")
+    .select("*")
+    .eq("status", "menunggu")
+    .order("created_at", { ascending: false });
+  if (error) return [];
+  return (data ?? []) as PengajuanPublikasi[];
+}
+
+// Hitungan ringan pengajuan publikasi yang menunggu (badge notifikasi admin).
+export async function getPendingPengajuanPublikasiCount(): Promise<number> {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("pengajuan_publikasi")
     .select("id", { count: "exact", head: true })
     .eq("status", "menunggu");
   if (error) return 0;

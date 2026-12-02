@@ -126,7 +126,11 @@ export default function NotificationBell({ summary, onOpen }: NotificationBellPr
   const renderItem = (item: NotificationBellItem) => {
     const title =
       item.title ??
-      (item.kind === "penarikan" ? t("adminWithdrawRequest") : t("adminNewOwnerRequest"));
+      (item.kind === "penarikan"
+        ? t("adminWithdrawRequest")
+        : item.kind === "publikasi"
+          ? t("adminPublishRequest")
+          : t("adminNewOwnerRequest"));
     const body = item.body ?? (item.kind === "pengajuan" ? t("adminNewOwnerRequest") : null);
 
     const content = (
@@ -195,7 +199,7 @@ export default function NotificationBell({ summary, onOpen }: NotificationBellPr
       {render && (
         <div
           role="menu"
-          className={`absolute right-0 top-12 z-50 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-border bg-surface p-2 shadow-lg transition-all duration-100 ease-out ${show ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 -translate-y-1"}`}
+          className={`absolute right-0 top-full mt-2 z-50 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-border bg-surface p-2 shadow-lg transition-all duration-100 ease-out ${show ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 -translate-y-1"}`}
         >
           <div className="flex items-center justify-between gap-2 px-2 py-1.5">
             <p className="font-heading text-xs font-bold text-text-primary">{t("notifications")}</p>
@@ -229,7 +233,7 @@ export default function NotificationBell({ summary, onOpen }: NotificationBellPr
                       <div key={group.key} className="mt-1">
                         <div className="flex items-center justify-between px-2 py-1">
                           <p className="text-[10px] font-bold uppercase tracking-wide text-text-secondary">
-                            {group.key === "pengajuan" ? t("groupPengajuan") : t("groupPenarikan")}
+                            {group.key === "pengajuan" ? t("groupPengajuan") : group.key === "penarikan" ? t("groupPenarikan") : t("groupPublikasi")}
                           </p>
                           <Link
                             href={group.href}

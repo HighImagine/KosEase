@@ -17,7 +17,6 @@ begin
     if v_harga is null then
       raise exception 'Kamar tidak ditemukan';
     end if;
-
     new.status := 'menunggu';
     new.alasan_key := null;
     new.alasan_custom := null;
@@ -25,7 +24,7 @@ begin
 
     -- harga kamar adalah per bulan. Konversi menurut satuan durasi.
     if new.satuan_durasi = 'hari' then
-      v_total := (v_harga / 30) * new.durasi;
+      v_total := ((v_harga::numeric / 30) * new.durasi)::bigint;
     elsif new.satuan_durasi = 'tahun' then
       v_total := v_harga * 12 * new.durasi;
     else

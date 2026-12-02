@@ -35,7 +35,9 @@ export default function LanguageSwitcher() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-border bg-surface p-2 shadow-lg">
+        <div
+          className={`absolute right-0 top-full mt-2 z-50 w-48 rounded-xl border border-border bg-surface p-2 shadow-lg transition-all duration-100 ease-out ${open ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 -translate-y-1"}`}
+        >
           {routing.locales.map((loc) => (
             <button
               key={loc}

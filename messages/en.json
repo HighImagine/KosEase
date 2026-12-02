@@ -34,8 +34,10 @@
     "viewAll": "View all",
     "groupPengajuan": "Owner Applications",
     "groupPenarikan": "Kos Withdrawals",
+    "groupPublikasi": "Kos Publications",
     "adminNewOwnerRequest": "New kos owner application",
-    "adminWithdrawRequest": "Kos withdrawal request"
+    "adminWithdrawRequest": "Kos withdrawal request",
+    "adminPublishRequest": "Kos publication request"
   },
   "Hero": {
     "titleA": "Find a Comfortable Kos",
@@ -56,6 +58,7 @@
     "seeAll": "See All"
   },
   "KosCard": {
+    "kota": "City",
     "remaining": "{count} rooms left",
     "detail": "View Details",
     "availBanyak": "Available",
@@ -567,7 +570,10 @@
     "withdrawPlaceholder": "Example: the kos will undergo major renovation...",
     "withdrawSubmit": "Send Request",
     "withdrawSending": "Sending...",
-    "withdrawPending": "Awaiting admin approval"
+    "withdrawPending": "Awaiting admin approval",
+    "ajukanPublikasi": "Request Publish",
+    "ajukanPublikasiPending": "Awaiting admin approval",
+    "ajukanPublikasiSending": "Sending..."
   },
   "KosForm": {
     "newTitle": "New Kos",
@@ -575,7 +581,7 @@
     "name": "Kos Name",
     "namePh": "e.g. Kos Melati",
     "type": "Kos Type",
-    "location": "Location (City)",
+    "location": "City",
     "locationPh": "e.g. Yogyakarta",
     "address": "Full Address",
     "addressPh": "e.g. Jl. Kaliurang KM 5, Sleman",
@@ -766,9 +772,12 @@
     "statusDraft": "Draft",
     "statusTayang": "Published",
     "statusPenarikan": "Unpublish Requests",
+    "statusPublikasi": "Publication",
     "withdrawRequest": "Unpublish Request",
     "approveWithdraw": "Approve & Unpublish",
     "rejectWithdraw": "Reject",
+    "approvePublish": "Approve & Publish",
+    "rejectPublish": "Reject",
     "filter": "Apply"
   },
   "AdminPengajuan": {

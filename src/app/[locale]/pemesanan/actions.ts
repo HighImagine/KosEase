@@ -36,7 +36,7 @@ const pesanSchema = z.object({
 });
 
 const hitungTotal = (harga: number, durasi: number, satuan: "hari" | "bulan" | "tahun") =>
-  satuan === "hari" ? (harga / 30) * durasi : satuan === "tahun" ? harga * 12 * durasi : harga * durasi;
+  satuan === "hari" ? Math.round((harga / 30) * durasi) : satuan === "tahun" ? harga * 12 * durasi : harga * durasi;
 
 const durasiMaxBySatuan = (s: "hari" | "bulan" | "tahun") => (s === "hari" ? 30 : s === "tahun" ? 2 : 24);
 

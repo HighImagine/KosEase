@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useActionState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { createPemesananAction } from "./actions";
@@ -27,10 +27,12 @@ export default function PemesananForm({ kos, claim = null }: Props) {
     const [nama, setNama] = useState("");
     const [wa, setWa] = useState("");
     const [tanggal, setTanggal] = useState(claim?.slotMulai ?? "");
-    const today = (() => {
+    const [today, setToday] = useState("");
+
+    useEffect(() => {
         const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    })();
+        setToday(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+    }, []);
     const [durasi, setDurasi] = useState(3);
     const [satuan, setSatuan] = useState<"hari" | "bulan" | "tahun">("bulan");
     const [catatan, setCatatan] = useState("");
@@ -39,7 +41,7 @@ export default function PemesananForm({ kos, claim = null }: Props) {
     const hargaPerBulan = selected?.harga ?? 0;
     const total = selected
         ? satuan === "hari"
-            ? (hargaPerBulan / 30) * durasi
+            ? Math.round((hargaPerBulan / 30) * durasi)
             : satuan === "tahun"
               ? hargaPerBulan * 12 * durasi
               : hargaPerBulan * durasi

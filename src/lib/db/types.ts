@@ -6,6 +6,7 @@ export type TipeKos = "Campur" | "Laki-laki" | "Perempuan";
 export type StatusPublikasi = "draft" | "tayang";
 export type Ketersediaan = "Tersedia" | "Penuh";
 export type StatusPenarikan = "menunggu" | "disetujui" | "ditolak";
+export type StatusPengajuanPublikasi = "menunggu" | "disetujui" | "ditolak";
 export type SatuanDurasi = "hari" | "bulan" | "tahun";
 
 // Pembayaran pesanan lewat Midtrans Snap. Tanpa refund — keputusan proyek.
@@ -106,6 +107,17 @@ export type PengajuanPenarikan = {
   id_pemilik: string; // uuid -> profiles.id (tanpa FK)
   alasan: string;
   status: StatusPenarikan;
+  diproses_oleh: string | null; // uuid admin
+  diproses_at: string | null; // timestamptz
+  created_at: string; // timestamptz
+};
+
+export type PengajuanPublikasi = {
+  id: string; // uuid
+  kos_id: string; // uuid -> kos.id_kos (tanpa FK)
+  id_pemilik: string; // uuid -> profiles.id (tanpa FK)
+  alasan: string; // catatan pemilik (opsional, default '')
+  status: StatusPengajuanPublikasi;
   diproses_oleh: string | null; // uuid admin
   diproses_at: string | null; // timestamptz
   created_at: string; // timestamptz

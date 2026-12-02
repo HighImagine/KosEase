@@ -1,11 +1,11 @@
 import DashboardNavbar from "@/components/DashboardNavbar";
-import { getOwnedKosDetail, getPendingPenarikan } from "@/lib/db/queries";
+import { getOwnedKosDetail, getPendingPenarikan, getPendingPengajuanPublikasi } from "@/lib/db/queries";
 import { updateKosAction } from "@/app/[locale]/kos/actions";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { IconArrowLeft } from "@tabler/icons-react";
 import KosForm from "../KosForm";
-import { AjukanPenarikanButton, DeleteKosButton, PublikasiToggle } from "../KosListActions";
+import { AjukanPenarikanButton, AjukanPublikasiButton, DeleteKosButton } from "../KosListActions";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -48,6 +48,8 @@ export default async function KelolaKosDetailPage({ params }: PageProps) {
   const { kos, kamar } = detail;
   const pending = await getPendingPenarikan();
   const alasanPenarikan = pending.find((p) => p.kos_id === kos.id_kos)?.alasan ?? null;
+  const pendingPublikasi = await getPendingPengajuanPublikasi();
+  const publikasiMenunggu = pendingPublikasi.find((p) => p.kos_id === kos.id_kos) ?? null;
 
   // Tanpa sidebar: halaman form fokus penuh.
   return (
@@ -70,7 +72,7 @@ export default async function KelolaKosDetailPage({ params }: PageProps) {
                 {kos.status_publikasi === "tayang" ? (
                   <AjukanPenarikanButton kosId={kos.id_kos} alasan={alasanPenarikan} />
                 ) : (
-                  <PublikasiToggle kosId={kos.id_kos} status={kos.status_publikasi} />
+                  <AjukanPublikasiButton kosId={kos.id_kos} pending={publikasiMenunggu !== null} />
                 )}
                 <DeleteKosButton kosId={kos.id_kos} />
               </div>

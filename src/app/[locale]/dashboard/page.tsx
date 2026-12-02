@@ -5,7 +5,7 @@ import PengajuanCard from "@/components/PengajuanCard";
 import StatTile from "@/components/StatTile";
 import OwnerHome from "./OwnerHome";
 import { createClient } from "@/lib/supabase/server";
-import { getAdminKosStats, getPemilikDashboardData, getTayangKosCards } from "@/lib/db/queries";
+import { getAdminKosStats, getMyPemesanan, getPemilikDashboardData, getTayangKosCards } from "@/lib/db/queries";
 import { formatHarga } from "@/lib/format";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -43,6 +43,8 @@ export default async function DashboardPage() {
     const ownerName = (user?.user_metadata?.full_name as string | undefined) ?? profileName ?? "";
     const adminStats = isAdmin ? await getAdminKosStats() : null;
     const kosTerbaru = !isPemilik && !isAdmin ? (await getTayangKosCards()).slice(0, 3) : [];
+const myBookings = !isPemilik && !isAdmin ? await getMyPemesanan() : [];
+const hasActiveBooking = myBookings.some((p) => p.status === "menunggu" || p.status === "dikonfirmasi");
 
     return (
         <div className="flex min-h-screen bg-background">
@@ -109,7 +111,7 @@ export default async function DashboardPage() {
                             </div>
 
                             {/* Reservasi Aktif — khusus penyewa. Panel Reservasi Masuk pemilik ada di OwnerHome. */}
-                            {!isPemilik && !isAdmin && (
+                            {!isPemilik && !isAdmin && !hasActiveBooking && (
                             <div className="mt-6 rounded-xl bg-surface p-8 text-center">
                                 <p className="text-sm font-semibold text-text-primary">{t("noBooking")}</p>
                                 <p className="mx-auto mt-1 max-w-md text-xs text-text-secondary">{t("noBookingDesc")}</p>

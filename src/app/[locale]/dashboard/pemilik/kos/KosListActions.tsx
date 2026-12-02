@@ -2,7 +2,7 @@
 import { useActionState, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Modal from "@/components/Modal";
-import { ajukanPenarikanAction, deleteKosAction, setPublikasiAction } from "@/app/[locale]/kos/actions";
+import { ajukanPenarikanAction, ajukanPublikasiAction, deleteKosAction, setPublikasiAction } from "@/app/[locale]/kos/actions";
 import type { StatusPublikasi } from "@/lib/db/types";
 
 type FormState = { error?: string; success?: string } | null;
@@ -30,6 +30,43 @@ export function PublikasiToggle({ kosId, status }: { kosId: string; status: Stat
           }`}
         >
           {status === "tayang" ? t("toDraft") : t("toTayang")}
+        </button>
+      </form>
+      {error && dismissedFor !== error && <Modal open message={error} onClose={() => setDismissedFor(error)} />}
+    </>
+  );
+}
+
+// Tombol "Ajukan Publikasi" untuk kos draft milik pemilik. Admin yang menyetujui
+// lewat /dashboard/admin/kos; status kos baru berubah ke tayang setelah disetujui.
+export function AjukanPublikasiButton({ kosId, pending }: { kosId: string; pending?: boolean }) {
+  const t = useTranslations("KelolaKos");
+  const [dismissedFor, setDismissedFor] = useState<string | null>(null);
+  const action = async (_prev: unknown, formData: FormData) => {
+    setDismissedFor(null);
+    return await ajukanPublikasiAction(_prev, formData);
+  };
+  const [state, formAction, sending] = useActionState(action as never, null as FormState);
+  const error = state?.error ?? null;
+
+  if (pending) {
+    return (
+      <span title={t("ajukanPublikasiPending")} className="rounded-lg bg-warning/10 px-3 py-1.5 text-[10px] font-semibold text-warning">
+        {t("ajukanPublikasiPending")}
+      </span>
+    );
+  }
+
+  return (
+    <>
+      <form action={formAction} className="inline">
+        <input type="hidden" name="kosId" value={kosId} />
+        <button
+          type="submit"
+          disabled={sending}
+          className="rounded-lg bg-success hover:bg-green-600 px-3 py-1.5 text-[10px] font-semibold text-white disabled:opacity-50"
+        >
+          {sending ? t("ajukanPublikasiSending") : t("ajukanPublikasi")}
         </button>
       </form>
       {error && dismissedFor !== error && <Modal open message={error} onClose={() => setDismissedFor(error)} />}

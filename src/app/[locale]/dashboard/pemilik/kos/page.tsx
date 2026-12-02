@@ -1,19 +1,24 @@
 import DashboardNavbar from "@/components/DashboardNavbar";
 import DashboardSidebarUserWrapper from "@/components/DashboardSidebarWrapper";
 import EmptyStateCard from "@/components/EmptyStateCard";
-import { getMinKamarHargaByKos, getMyKosList, getPendingPenarikan } from "@/lib/db/queries";
+import { getMinKamarHargaByKos, getMyKosList, getPendingPenarikan, getPendingPengajuanPublikasi } from "@/lib/db/queries";
 import { formatHarga } from "@/lib/format";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { AjukanPenarikanButton, DeleteKosButton, PublikasiToggle } from "./KosListActions";
+import { AjukanPenarikanButton, AjukanPublikasiButton, DeleteKosButton } from "./KosListActions";
 
 export default async function KelolaKosPage() {
   const t = await getTranslations("KelolaKos");
   const tc = await getTranslations("Common");
   const to = await getTranslations("OwnerOnboarding");
-  const [kosList, pending] = await Promise.all([getMyKosList(), getPendingPenarikan()]);
+  const [kosList, pending, pendingPublikasi] = await Promise.all([
+    getMyKosList(),
+    getPendingPenarikan(),
+    getPendingPengajuanPublikasi(),
+  ]);
   const hargaByKos = await getMinKamarHargaByKos(kosList.map((k) => k.id_kos));
   const pendingByKos = new Map(pending.map((p) => [p.kos_id, p.alasan]));
+  const pendingPublikasiByKos = new Map(pendingPublikasi.map((p) => [p.kos_id, p]));
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -71,7 +76,7 @@ export default async function KelolaKosPage() {
                     {kos.status_publikasi === "tayang" ? (
                       <AjukanPenarikanButton kosId={kos.id_kos} alasan={pendingByKos.get(kos.id_kos) ?? null} />
                     ) : (
-                      <PublikasiToggle kosId={kos.id_kos} status={kos.status_publikasi} />
+                      <AjukanPublikasiButton kosId={kos.id_kos} pending={pendingPublikasiByKos.has(kos.id_kos)} />
                     )}
                     <DeleteKosButton kosId={kos.id_kos} />
                   </div>

@@ -56,19 +56,21 @@ export default function Navbar({ user, avatarUrl, notification }: NavbarProps) {
           <div className="relative flex items-center gap-3">
             {notification && <NotificationBell summary={notification} onOpen={closeDropdown} />}
             <LanguageSwitcher />
-            <button onClick={toggleDropdown} className="flex items-center gap-2 rounded-full px-0 hover:bg-background">
-              <Image src={avatarUrl ?? "/img/avatar-default.png"} alt={user.displayName ?? "User"} width={28} height={28} className="rounded-full object-cover" />
-               <span className="hidden sm:block text-xs font-semibold text-text-primary">{user.displayName}</span>
-            </button>
-            {render && (
-              <div
-                className={`absolute right-0 top-12 z-50 w-48 origin-top-right rounded-xl border border-border bg-surface p-2 shadow-lg transition-all duration-75 ease-out ${show ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 -translate-y-1"}`}
-              >
+            <div className="relative">
+              <button onClick={toggleDropdown} className="flex items-center gap-2 rounded-full px-0 hover:bg-background">
+                <Image src={avatarUrl ?? "/img/avatar-default.png"} alt={user.displayName ?? "User"} width={28} height={28} className="rounded-full object-cover" />
+                 <span className="hidden sm:block text-xs font-semibold text-text-primary">{user.displayName}</span>
+              </button>
+              {render && (
+                <div
+                  className={`absolute right-0 top-full mt-2 z-50 w-48 origin-top-right rounded-xl border border-border bg-surface p-2 shadow-lg transition-all duration-100 ease-out ${show ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 -translate-y-1"}`}
+                >
                 <Link href="/dashboard" onClick={closeDropdown} className="block rounded-lg px-3 py-2 text-xs hover:bg-background">{t("dashboard")}</Link>
                 {role === "admin" && <Link href="/dashboard/admin/pengajuan" onClick={closeDropdown} className="block rounded-lg px-3 py-2 text-xs hover:bg-background">{t("pengajuan")}</Link>}
                 <LogoutButton variant="dropdown" onClose={closeDropdown} />
-              </div>
-            )}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
